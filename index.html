@@ -55,6 +55,10 @@ textarea, input, select { font-size: max(16px, 1em) }
 .wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
 
 /* en-tête */
+.tfold-h { cursor: pointer; position: relative; padding-right: 26px !important; min-height: 24px }
+.tfold-h::after { content: "▾"; position: absolute; right: 2px; top: 0; font-size: 18px; color: var(--brand, #0B5A2E); transition: transform .2s }
+.tfold.tclosed > :not(.tfold-h) { display: none !important }
+.tfold.tclosed > .tfold-h::after { transform: rotate(-90deg) }
 .top { position: sticky; top: 0; padding-top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--brand); color: var(--on-brand) }
 .top .wrap { display: flex; align-items: center; gap: 12px; padding-block: 10px }
 .top img { width: 40px; height: 40px; border-radius: 10px; background: #fff; padding: 3px; flex: none }
@@ -6442,10 +6446,44 @@ function toitTri(g, im, p0, p1, p2, t0, t1, t2) {
     g.restore();
 }
 function toitGrid(t, n) { const cols = toitCols(t, n); return { cols, rows: Math.ceil(n / cols) }; }
+let TOIT_RM = "all", TOIT_ST = { src: "", v: null }, TOIT_NOISE = null;
+/* statistiques de la photo : luminosité, contraste, couleur du ciel, netteté (résolution d'origine) */
+function toitStats(img) {
+    if (!img)
+        return { br: 1, ct: 1, sky: [200, 215, 235], bl: 0.4 };
+    if (TOIT_ST.src === img.src && TOIT_ST.v)
+        return TOIT_ST.v;
+    const c = document.createElement("canvas"), w = 64, h = Math.max(8, Math.round(64 * img.naturalHeight / img.naturalWidth));
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d");
+    g.drawImage(img, 0, 0, w, h);
+    let d;
+    try { d = g.getImageData(0, 0, w, h).data; } catch (e) { return { br: 1, ct: 1, sky: [200, 215, 235], bl: 0.5 }; }
+    let s = 0, s2 = 0, n = 0, sk = [0, 0, 0], ns = 0;
+    for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+            const k = (y * w + x) * 4, L = (0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2]) / 255;
+            s += L; s2 += L * L; n++;
+            if (y < h * 0.14) { sk[0] += d[k]; sk[1] += d[k + 1]; sk[2] += d[k + 2]; ns++; }
+        }
+    const m = s / n, sd = Math.sqrt(Math.max(0, s2 / n - m * m)), cl = (x, a, b) => Math.max(a, Math.min(b, x));
+    const v = { br: cl(0.7 + 0.4 * m, 0.82, 1.0), ct: cl(0.85 + 0.8 * sd, 0.92, 1.05), sky: sk.map((x) => Math.round(x / (ns || 1))), bl: cl(1024 / img.naturalWidth * 0.3, 0.25, 0.45) };
+    TOIT_ST = { src: img.src, v };
+    return v;
+}
+function toitNoise() {
+    if (TOIT_NOISE)
+        return TOIT_NOISE;
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const g = c.getContext("2d"), d = g.createImageData(128, 128);
+    for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+    g.putImageData(d, 0, 0);
+    return (TOIT_NOISE = c);
+}
 function toitDraw(cv, t, n, img, edit) {
-    if (t.pan && t.pan.on)
-        return toitDrawPan(cv, t, n, img, edit);
-    const W = cv.width, H = cv.height, g = cv.getContext("2d");
+    const fn = t.pan && t.pan.on ? toitDrawPan : toitDrawGrid, W = cv.width, H = cv.height, g = cv.getContext("2d"), st = toitStats(img);
     g.clearRect(0, 0, W, H);
     if (img)
         g.drawImage(img, 0, 0, W, H);
@@ -6453,8 +6491,62 @@ function toitDraw(cv, t, n, img, edit) {
         g.fillStyle = "#e8eee9";
         g.fillRect(0, 0, W, H);
     }
+    const L = document.createElement("canvas");
+    L.width = W;
+    L.height = H;
+    try {
+        TOIT_RM = "panels";
+        fn(L, t, n, img, false);
+    }
+    finally {
+        TOIT_RM = "all";
+    }
+    const lg = L.getContext("2d");
+    lg.save();
+    lg.globalCompositeOperation = "source-atop";
+    /* reflet du ciel de la photo sur le verre : plus marqué vers le faîtage, presque nul vers l'égout */
+    const sg = lg.createLinearGradient(0, 0, W * 0.25, H), sc = st.sky.join(",");
+    sg.addColorStop(0, `rgba(${sc},.16)`);
+    sg.addColorStop(0.45, `rgba(${sc},.06)`);
+    sg.addColorStop(1, `rgba(${sc},.02)`);
+    lg.fillStyle = sg;
+    lg.fillRect(0, 0, W, H);
+    lg.globalAlpha = 0.03;
+    lg.fillStyle = lg.createPattern(toitNoise(), "repeat");
+    lg.fillRect(0, 0, W, H);
+    lg.restore();
+    g.save();
+    try { g.filter = `blur(${st.bl}px) brightness(${st.br}) contrast(${st.ct})`; } catch (e) { }
+    g.drawImage(L, 0, 0);
+    g.restore();
+    if (edit) {
+        try {
+            TOIT_RM = "overlay";
+            const O = document.createElement("canvas");
+            O.width = W;
+            O.height = H;
+            fn(O, t, n, img, true);
+            g.drawImage(O, 0, 0);
+        }
+        finally {
+            TOIT_RM = "all";
+        }
+    }
+}
+function toitDrawGrid(cv, t, n, img, edit) {
+    const W = cv.width, H = cv.height, g = cv.getContext("2d");
+    g.clearRect(0, 0, W, H);
+    if (TOIT_RM === "all") {
+        if (img)
+            g.drawImage(img, 0, 0, W, H);
+        else {
+            g.fillStyle = "#e8eee9";
+            g.fillRect(0, 0, W, H);
+        }
+    }
     const q = toitQuad(t, W, H, n), P = toitHom(q), { cols, rows } = toitGrid(t, n), TEX = toitTex(), gu = 0.012 / Math.max(1, cols / 4), gv = 0.008 / Math.max(1, rows / 4);
     /* ombre portée des modules sur le toit (posés sur rails, quelques centimètres au-dessus) */
+    if (TOIT_RM !== "overlay") {
     g.save();
     g.fillStyle = "rgba(0,0,0,.32)";
     try {
@@ -6513,7 +6605,8 @@ function toitDraw(cv, t, n, img, edit) {
     g.fillStyle = sh;
     g.fillRect(0, 0, W, H);
     g.restore();
-    if (edit) {
+    }
+    if (edit && TOIT_RM !== "panels") {
         g.save();
         g.setLineDash([W / 90, W / 140]);
         g.lineWidth = Math.max(2, W / 400);
@@ -6579,15 +6672,18 @@ function panQuad(p, W, H) { return p.pts.map(([x, y]) => [x * W, y * H]); }
 function toitDrawPan(cv, t, n, img, edit) {
     const W = cv.width, H = cv.height, g = cv.getContext("2d"), p = panOf(t), lay = panLayout(p, n), q = panQuad(p, W, H), P = toitHom(q), TEX = toitTex();
     g.clearRect(0, 0, W, H);
-    if (img)
-        g.drawImage(img, 0, 0, W, H);
-    else {
-        g.fillStyle = "#e8eee9";
-        g.fillRect(0, 0, W, H);
+    if (TOIT_RM === "all") {
+        if (img)
+            g.drawImage(img, 0, 0, W, H);
+        else {
+            g.fillStyle = "#e8eee9";
+            g.fillRect(0, 0, W, H);
+        }
     }
     const poly = (pts) => { g.beginPath(); pts.forEach((pt, i) => (i ? g.lineTo : g.moveTo).call(g, pt[0], pt[1])); g.closePath(); };
     const corners = (m) => [P(m.u0, m.v0), P(m.u1, m.v0), P(m.u1, m.v1), P(m.u0, m.v1)];
     /* ombre portée (modules à quelques centimètres au-dessus de la couverture) */
+    if (TOIT_RM !== "overlay") {
     g.save();
     g.fillStyle = "rgba(0,0,0,.30)";
     try { g.filter = `blur(${Math.max(2, W / 300)}px)`; } catch (e) { }
@@ -6609,6 +6705,21 @@ function toitDrawPan(cv, t, n, img, edit) {
         });
     });
     g.restore();
+    /* épaisseur : chant du cadre aluminium et hauteur des rails, visibles sous le bord bas de chaque module */
+    lay.mods.forEach((m) => {
+        const a = P(m.u0, m.v1), b = P(m.u1, m.v1), c = P(m.u0, m.v0), th = Math.max(1.2, Math.hypot(a[0] - c[0], a[1] - c[1]) * (0.075 / lay.b));
+        const gr = g.createLinearGradient(0, a[1], 0, a[1] + th);
+        gr.addColorStop(0, "#9aa2aa");
+        gr.addColorStop(1, "#4b5259");
+        g.fillStyle = gr;
+        g.beginPath();
+        g.moveTo(a[0], a[1]);
+        g.lineTo(b[0], b[1]);
+        g.lineTo(b[0], b[1] + th);
+        g.lineTo(a[0], a[1] + th);
+        g.closePath();
+        g.fill();
+    });
     /* modules : texture projetée, 4 × 4 sous-facettes ; en paysage la texture est tournée d'un quart de tour */
     const N = 4;
     lay.mods.forEach((m) => {
@@ -6652,7 +6763,8 @@ function toitDrawPan(cv, t, n, img, edit) {
         g.fillRect(0, 0, W, H);
         g.restore();
     }
-    if (edit) {
+    }
+    if (edit && TOIT_RM !== "panels") {
         g.save();
         g.lineWidth = Math.max(2, W / 420);
         g.setLineDash([W / 90, W / 150]);
@@ -6884,7 +6996,7 @@ function vToit() {
     const dirs = TOIT_DIR.map(([d, a]) => `<button type="button" class="chip" data-noi18n data-tface="${d}" aria-pressed="${t.face === d}">${LANG === "fr" ? d : d.replace("SO", "SW").replace(/^O$/, "W").replace("NO", "NW")}</button>`).join("");
     return `<p class="small muted" style="margin:0 0 10px">Prenez le toit en photo chez le client, placez les ${n} modules du projet, indiquez l'orientation du pan de toit et touchez les modules qui reçoivent de l'ombre (arbre, mur, antenne). L'ombrage et l'orientation sont reportés dans le calcul.</p>
   <div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn" style="cursor:pointer;flex:1 1 140px;justify-content:center">📷 <span>${t.img ? "Nouvelle photo" : "Prendre une photo"}</span><input type="file" accept="image/*" capture="environment" data-tphoto hidden></label><label class="btn" style="cursor:pointer;flex:1 1 140px;justify-content:center">🖼️ <span>Choisir dans la galerie</span><input type="file" accept="image/*" data-tphoto hidden></label>${t.img ? '<button class="btn ghost" type="button" data-tdel style="flex:1 1 100%">Supprimer la photo</button>' : ""}</div>
-  <div class="card" style="padding:6px;margin-top:10px"><canvas id="toit-cv" style="width:100%;display:block;border-radius:10px;touch-action:none;background:#e8eee9"></canvas></div>
+  <div class="card" id="toit-stk" style="padding:6px;margin-top:10px;position:sticky;top:var(--toit-top,64px);z-index:6;box-shadow:0 6px 18px rgba(0,0,0,.18)"><canvas id="toit-cv" style="width:auto;max-width:100%;max-height:44vh;display:block;margin:0 auto;border-radius:10px;touch-action:none;background:#e8eee9"></canvas></div>
   <p class="small muted" style="margin:4px 0 8px">${t.pan && t.pan.on ? "Touchez un module" : "Faites glisser la grille pour la déplacer. Touchez un module"} : ombre une partie de la journée ◐, puis toute la journée ◐◐, puis sans ombre.</p>
   ${panModLine(t.pan && t.pan.on ? panOf(t) : null)}${panCard(t, n)}${t.pan && t.pan.on ? "" : `<div class="card" style="display:grid;gap:8px;margin:0 0 10px;border:2px solid #F5B301"><b>📐 Poser les panneaux sur la pente du toit</b>
     <p class="small muted" style="margin:0">Les panneaux se couchent dans le plan du toit selon sa pente. Ajustez ensuite la taille et la rotation pour suivre le bord du toit.</p>
@@ -6907,15 +7019,52 @@ function vToit() {
     <button class="btn" type="button" data-tapply>Appliquer l'ombrage, l'orientation et l'inclinaison au calcul</button>
     <p class="small muted" style="margin:0">Estimation simple : un module à l'ombre une partie de la journée compte pour moitié, plus 30 % de pertes de désadaptation dans son string (sans optimiseurs). Le calcul ajoute alors des modules si nécessaire ; vérifiez sur place aux heures du matin et du soir.</p></div>`;
 }
+/* MUPGLOBAL SARL – réglages du toit pliables : le toit reste fixé en haut de l'écran, on ouvre seulement la carte utile */
+let TOIT_FOLD = null;
+function toitFoldInit() {
+    const v = document.getElementById("v-toit"), hd = document.querySelector("header.top");
+    if (!v)
+        return;
+    /* l'en-tête de l'application se cache au défilement : le toit se colle juste sous lui, ou tout en haut */
+    const fit = () => { const h = document.querySelector("header.top"), vv = document.getElementById("v-toit"); if (!vv) return; const r = h ? h.getBoundingClientRect() : null; vv.style.setProperty("--toit-top", Math.max(0, r ? Math.round(r.bottom) : 0) + "px"); };
+    fit();
+    if (!window.TOIT_SCROLL) { window.TOIT_SCROLL = 1; window.addEventListener("scroll", () => requestAnimationFrame(fit), { passive: true }); }
+    if (!TOIT_FOLD)
+        try { TOIT_FOLD = JSON.parse(localStorage.getItem("mupglobal_pv_toitfold") || "null"); } catch (e) { }
+    if (!TOIT_FOLD)
+        TOIT_FOLD = {};
+    v.querySelectorAll(".card").forEach((c) => {
+        if (c.id === "toit-stk" || c.closest("#sheet"))
+            return;
+        const h = c.firstElementChild;
+        if (!h || c.children.length < 2)
+            return;
+        const k = (h.textContent || "").trim().slice(0, 40), warn = c.id === "pan-mod" && /⚠/.test(c.textContent);
+        const open = k in TOIT_FOLD ? TOIT_FOLD[k] : warn || !!c.querySelector("[data-tpn]");
+        c.classList.add("tfold");
+        c.classList.toggle("tclosed", !open);
+        h.classList.add("tfold-h");
+        h.onclick = (e) => {
+            if (e.target.closest("button,input,label,select,a") && e.target.closest("button,input,label,select,a") !== h)
+                return;
+            const o = c.classList.contains("tclosed");
+            c.classList.toggle("tclosed", !o);
+            TOIT_FOLD[k] = o;
+            try { localStorage.setItem("mupglobal_pv_toitfold", JSON.stringify(TOIT_FOLD)); } catch (er) { }
+        };
+    });
+}
 async function toitMount() {
     const cv = document.getElementById("toit-cv");
     if (!cv)
         return;
+    toitFoldInit();
     const t = toitOf(), n = R.NMOD, img = await toitImg(t.img);
     await panPhotoLoad();
     const pm = document.getElementById("pan-mod");
     if (pm)
         pm.outerHTML = panModLine(t.pan && t.pan.on ? panOf(t) : null);
+    toitFoldInit();
     const W = 1024, H = img ? Math.round(1024 * img.naturalHeight / img.naturalWidth) : 680;
     cv.width = W;
     cv.height = H;
