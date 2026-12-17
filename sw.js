@@ -1,5 +1,5 @@
 /* MUPGLOBAL SARL – service worker : application disponible hors connexion, mise à jour automatique quand Internet est disponible */
-const CACHE = "mupglobal-pv-202612171730";
+const CACHE = "mupglobal-pv-202612172330";
 const IMG = "mupglobal-pv-img"; /* photos des produits : cache durable, rempli à la demande puis complété en arrière-plan */
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-192.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./installer.html", "./qr-installer.png", "./mupsolar-logo.webp"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
@@ -16,6 +16,7 @@ self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
   if (u.pathname.startsWith(new URL("./pompage/", self.registration.scope).pathname)) return; /* application Pompage : gérée par son propre service worker */
+  if (/\.(mp4|pdf)$/i.test(u.pathname)) return; /* vidéos et manuel PDF : lus en ligne, jamais gardés en mémoire */
   if (u.pathname.includes("/img/") && !u.pathname.endsWith("list.json")) {
     e.respondWith(caches.open(IMG).then((c) => c.match(e.request).then((m) => m || fetch(e.request).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; }))));
     return;
