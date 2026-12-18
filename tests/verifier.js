@@ -1,0 +1,112 @@
+/* MupSOLAR – contrôles automatiques avant publication.
+   Lancer depuis la racine du dépôt :  node tests/verifier.js
+   Le moteur (calcul + catalogue + schémas) est extrait de index.html, puis testé sur tout le catalogue.
+   Code de sortie 0 = tout est bon ; 1 = au moins une erreur (NE PAS PUBLIER). */
+"use strict";
+const fs = require("fs"), path = require("path"), vm = require("vm");
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+
+// ---------- 1. extraction du moteur
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+const eng = scripts.find((s) => s.includes("function compute(S)") && s.includes("function unifilaireMobileSVG("));
+if (!eng) { console.error("✗ Moteur introuvable dans index.html (function compute / unifilaireMobileSVG)"); process.exit(1); }
+const stop = eng.indexOf("/* fiches officielles");
+if (stop < 0) { console.error("✗ Repère « /* fiches officielles » introuvable : mettez à jour tests/verifier.js"); process.exit(1); }
+// aides définies plus loin dans le fichier et utilisées par le moteur
+const grab = (re) => { const m = html.match(re); return m ? m[0] : ""; };
+const helpers = [grab(/^const NF = \{\};$/m), grab(/^const nf = .*$/m), grab(/^const n0 = .*$/m), grab(/^const short = .*$/m)].join("\n");
+const code = eng.slice(0, stop) + "\n" + helpers + "\n;globalThis.__E = { CAT, PANELS, defaults, compute, unifilaireMobileSVG, unifilaireSVG };";
+const ctx = { console, Intl, Math, JSON, Date, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
+ctx.globalThis = ctx; ctx.window = ctx; ctx.self = ctx;
+vm.createContext(ctx);
+try { vm.runInContext(code, ctx, { filename: "moteur.js" }); }
+catch (e) { console.error("✗ Le moteur ne se charge pas :", e.message); process.exit(1); }
+const { CAT, PANELS, defaults, compute, unifilaireMobileSVG, unifilaireSVG } = ctx.__E;
+
+// ---------- 2. outils
+const errs = [], warns = [];
+const ko = (m) => { if (errs.length < 400) errs.push(m); };
+const num = (x) => typeof x === "number" && isFinite(x);
+const setMod = (S, m) => Object.assign(S.mod, { ref: m[0], p: m[3], voc: m[4], vmp: m[5], isc: m[6], imp: m[7], kvoc: m[8], kp: m[9], kvmp: m[9] });
+const txt = (svg) => String(svg).replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&");
+
+// ---------- 3. cohérence des fiches du catalogue
+const seen = new Set();
+for (const h of CAT.hyb) {
+    const [n, , , v, pc, pk, pv, voc, mpmin, mpmax, nmp, isc, ich, px] = h;
+    if (seen.has(n)) ko(`Catalogue : onduleur en double « ${n} »`); seen.add(n);
+    if (![v, pc, pk, pv, voc, mpmin, mpmax, nmp, isc, ich].every(num)) { ko(`Catalogue : valeur non numérique pour « ${n} »`); continue; }
+    if (!(mpmin < mpmax)) ko(`Catalogue : « ${n} » plage MPPT inversée (${mpmin}–${mpmax} V)`);
+    if (mpmax > voc) ko(`Catalogue : « ${n} » MPPT max ${mpmax} V au-dessus de la tension PV max ${voc} V`);
+    if (!(nmp >= 1 && nmp <= 12 && Number.isInteger(nmp))) ko(`Catalogue : « ${n} » nombre de MPPT incorrect (${nmp})`);
+    if (!(isc > 0)) ko(`Catalogue : « ${n} » courant par MPPT incorrect (${isc} A)`);
+    else if (isc > 60) warns.push(`Catalogue : « ${n} » ${isc} A par MPPT : vérifier que ce n'est pas le courant de charge`);
+    if (!(pk >= pc)) ko(`Catalogue : « ${n} » puissance de pointe ${pk} W inférieure à la puissance continue ${pc} W`);
+    if (![12, 24, 48, 51.2].includes(v) && v < 100) warns.push(`Catalogue : « ${n} » tension batterie inhabituelle (${v} V)`);
+}
+const seenP = new Set();
+for (const m of PANELS) {
+    if (seenP.has(m[0])) ko(`Catalogue : panneau en double « ${m[0]} »`); seenP.add(m[0]);
+    if (![m[3], m[4], m[5], m[6], m[7], m[8]].every(num)) { ko(`Catalogue : valeur non numérique pour le panneau « ${m[0]} »`); continue; }
+    if (!(m[4] > m[5])) ko(`Panneau « ${m[0]} » : Voc ${m[4]} V ≤ Vmp ${m[5]} V`);
+    if (!(m[6] > m[7])) ko(`Panneau « ${m[0]} » : Isc ${m[6]} A ≤ Imp ${m[7]} A`);
+    const pmp = m[5] * m[7];
+    if (Math.abs(pmp - m[3]) / m[3] > 0.06) ko(`Panneau « ${m[0]} » : Vmp × Imp = ${pmp.toFixed(0)} W pour ${m[3]} Wc annoncés`);
+    if (!(m[8] < 0 && m[8] > -0.006)) ko(`Panneau « ${m[0]} » : coefficient Voc incorrect (${m[8]})`);
+}
+
+// ---------- 4. projets types sur tout le catalogue
+const byVoc = [...PANELS].sort((a, b) => a[4] - b[4]), byIsc = [...PANELS].sort((a, b) => a[6] - b[6]);
+const panSample = [...new Set([PANELS[0], byVoc[0], byVoc[byVoc.length - 1], byIsc[byIsc.length - 1], byIsc[0]])];
+const configs = [];
+for (const h of CAT.hyb) for (const p of panSample) for (const nmod of [0, 8, 12, 18])
+    configs.push({ lab: `${h[0]} · ${p[0]} · ${nmod ? nmod + " panneaux" : "auto"}`, f: (S) => { S.marque = h[1]; S.mode = "Hybride"; S.invForce = h[0]; setMod(S, p); if (nmod) S.imp = { on: true, nmod, ninv: 1, nbat: 2 }; } });
+for (const m of CAT.mppt) for (const p of panSample) for (const nmod of [0, 8, 12])
+    configs.push({ lab: `Victron + ${m[0]} · ${p[0]} · ${nmod || "auto"}`, f: (S) => { S.mppt = m[0]; setMod(S, p); if (nmod) S.imp = { on: true, nmod, ninv: 1, nbat: 4 }; } });
+
+let n = 0, nSvg = 0;
+for (const c of configs) {
+    const S = defaults(); c.f(S);
+    let R;
+    try { R = compute(S); } catch (e) { ko(`${c.lab} : le calcul plante (${e.message})`); continue; }
+    n++;
+    const L = c.lab;
+    // tensions : jamais de dépassement non signalé
+    if (R.chkString && R.VOCSTR > R.MPPTV + 1e-6) ko(`${L} : ${R.NS} panneaux en série = ${Math.round(R.VOCSTR)} V à froid > ${Math.round(R.MPPTV)} V max, sans alerte`);
+    if (R.chkString && R.NS * R.VMPC < R.VMIN - 1e-6) ko(`${L} : tension MPPT à chaud ${Math.round(R.NS * R.VMPC)} V < minimum ${Math.round(R.VMIN)} V, sans alerte`);
+    if (!(R.UCPV >= 1.2 * R.VOCSTR - 1e-6) && R.VOCSTR * 1.2 <= Math.max(...CAT.ucpv)) ko(`${L} : protections DC ${R.UCPV} V < 1,2 × Voc (${Math.round(1.2 * R.VOCSTR)} V)`);
+    // MPPT
+    if (!(R.NMPPT >= 1) || !(R.STRMPPT >= 1)) ko(`${L} : nombre de MPPT incohérent (NMPPT ${R.NMPPT}, strings/MPPT ${R.STRMPPT})`);
+    if (R.STRMPPT !== Math.ceil(R.NSTR / R.NMPPT)) ko(`${L} : strings par MPPT ${R.STRMPPT} ≠ ⌈${R.NSTR}/${R.NMPPT}⌉`);
+    if (!R.ISVIC && R.chkHyb && R.NMPPT > R.NINV * R.H.nmp) ko(`${L} : ${R.NMPPT} entrées MPPT utilisées pour ${R.NINV * R.H.nmp} disponibles, sans alerte`);
+    if (!R.ISVIC && R.chkHyb && R.NSTR >= 2 && R.NINV * R.H.nmp >= 2 && R.NMPPT < Math.min(R.NSTR, R.NINV * R.H.nmp)) ko(`${L} : strings en parallèle sur un MPPT alors que des entrées restent libres`);
+    if (!R.ISCBAD && R.STRMPPT * S.mod.isc > R.MPPTISC * 1.0001 && R.chkHyb !== false && R.chkString) ko(`${L} : ${R.STRMPPT} string(s) × ${S.mod.isc} A > ${R.MPPTISC} A admis par entrée MPPT, sans alerte`);
+    // schémas : un projet sur 4, et un sur 2 quand il y a plusieurs MPPT (temps d'exécution)
+    if (n % 4 && !(R.NMPPT >= 2 && n % 2 === 0)) continue;
+    nSvg++;
+    let mob, pdf;
+    try { mob = txt(unifilaireMobileSVG(R, S)); } catch (e) { ko(`${L} : le schéma téléphone plante (${e.message})`); continue; }
+    try { pdf = txt(unifilaireSVG(R, S)); } catch (e) { ko(`${L} : le schéma PDF plante (${e.message})`); continue; }
+    if (/undefined|NaN|null/.test(mob)) ko(`${L} : « undefined », « NaN » ou « null » affiché dans le schéma téléphone`);
+    if (/undefined|NaN/.test(pdf)) ko(`${L} : « undefined » ou « NaN » affiché dans le schéma PDF`);
+    const sep = R.NMPPT >= 2 && R.STRMPPT === 1;
+    if (sep && !mob.includes(`${R.NMPPT} circuits séparés`)) ko(`${L} : un string par MPPT, mais le schéma téléphone ne montre pas ${R.NMPPT} circuits séparés`);
+    if (!sep && mob.includes("circuits séparés")) ko(`${L} : le schéma téléphone montre des circuits séparés alors que des strings sont en parallèle`);
+    if (!sep && !mob.includes("câble principal PV")) ko(`${L} : strings en parallèle mais pas de câble principal PV dans le schéma téléphone`);
+    if ((R.STRMPPT >= 3) === pdf.includes("non requis")) ko(`${L} : schéma PDF – mention des fusibles gPV incohérente avec ${R.STRMPPT} string(s) par MPPT`);
+    if (!pdf.includes(`Sectionneur DC × ${R.NMPPT}`)) ko(`${L} : schéma PDF – nombre de sectionneurs DC ≠ ${R.NMPPT}`);
+}
+
+// ---------- 5. version
+const vj = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "version.json"), "utf8"));
+const sw = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
+const ab = (html.match(/const APP_BUILD = "(\d+)"/) || [])[1];
+if (ab !== vj.build) ko(`Version : APP_BUILD ${ab} ≠ version.json ${vj.build}`);
+if (!sw.includes(`mupglobal-pv-${vj.build}`)) ko(`Version : le cache de sw.js ne porte pas le numéro ${vj.build} (les clients ne recevraient pas la mise à jour)`);
+
+// ---------- 6. bilan
+console.log(`MupSOLAR ${vj.ver} (build ${vj.build}) : ${CAT.hyb.length} onduleurs hybrides, ${CAT.mppt.length} régulateurs, ${PANELS.length} panneaux`);
+console.log(`${n} projets calculés, ${nSvg} schémas dessinés`);
+if (warns.length) console.log(`\n${warns.length} remarque(s) :\n  · ` + warns.slice(0, 20).join("\n  · "));
+if (errs.length) { console.log(`\n✗ ${errs.length} ERREUR(S) – ne pas publier :\n  · ` + errs.join("\n  · ")); process.exit(1); }
+console.log("\n✓ Tous les contrôles sont bons.");

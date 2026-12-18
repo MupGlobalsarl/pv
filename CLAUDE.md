@@ -1,0 +1,52 @@
+# MupSOLAR – règles du dépôt (à lire avant toute modification)
+
+Application de dimensionnement photovoltaïque de **MUPGLOBAL SARL** (Lubumbashi, RD Congo), vendue sous licence.
+Publiée par GitHub Pages : chaque `git push` sur `main` part chez **tous les clients** à leur prochaine ouverture avec Internet.
+
+## Règle n° 1 : tester avant de publier
+
+```
+node tests/verifier.js
+```
+
+- Il faut « ✓ Tous les contrôles sont bons » (code de sortie 0). Sinon, **ne pas publier**.
+- Le contrôle prend environ 1 minute : il calcule près de 5 000 projets sur tout le catalogue et dessine les schémas.
+- Pour **chaque bug corrigé**, ajouter dans `tests/verifier.js` le contrôle qui l'aurait détecté, puis vérifier qu'il échoue sur l'ancienne version (`git show <commit>:index.html`).
+- Ne jamais publier sans le « oui » explicite du propriétaire (Directeur général de MUPGLOBAL SARL).
+
+## Structure
+
+Tout est dans `index.html` (≈ 1,7 Mo, un seul fichier).
+
+- **Moteur** : `function compute(S)` calcule `R` à partir du projet `S`. C'est la **seule source** des nombres (strings, MPPT, câbles, calibres, Ucpv…).
+- **Catalogue** : `CAT.hyb` (onduleurs hybrides), `CAT.mppt` (régulateurs Victron), `CAT.inv` (Victron), `CAT.bat`, `PANELS`.
+  Il est complété par **plusieurs blocs successifs** `(function () { … })();`, et certains blocs **modifient** les précédents.
+  Exemple : tous les `Hanchu ESS HESS-HY-S-*` passent à 16 A par MPPT. Avant de changer une fiche, chercher toutes les lignes qui la touchent.
+  - Colonnes de `CAT.hyb` : modèle, marque, phases, tension batterie, puissance continue, pointe, puissance PV retenue (1,3 × nominale, règle MUPGLOBAL), tension PV max, MPPT min, MPPT max, **nombre de MPPT**, courant PV par MPPT, courant de charge max, prix indicatif USD.
+  - Colonnes de `PANELS` : référence, marque, gamme, Wc, Voc, Vmp, Isc, Imp, coef. Voc, coef. P…
+- **Le même résultat est dessiné à plusieurs endroits.** Toute modification du calcul doit être reportée dans chacun :
+  - `unifilaireMobileSVG` : schéma unifilaire sur téléphone (Plus › Schéma unifilaire) ;
+  - `unifilaireSVG` : schéma PDF du dossier technique ;
+  - schéma de connexion en photos, vue 3D, simulation, formules de calcul (`fxRow`), devis (tableau `it`).
+  Ces dessins doivent **lire `R`**, jamais refaire le calcul eux-mêmes.
+- **Traductions** : dictionnaires `I18N_EN` et `I18N_SW` (une ligne JSON chacun). Les nombres d'un texte deviennent `{0}`, `{1}`… dans la clé. Tout nouveau texte affiché doit y être ajouté.
+- **Version** : à chaque publication, mettre le même numéro `AAAAMMJJHHMM` dans `APP_BUILD` (index.html), `CACHE` (sw.js) et `build` (version.json), et ajouter une note en tête d'`APP_NOTES` et de `version.json`. Le test vérifie que les trois numéros concordent.
+
+## Choix techniques de MUPGLOBAL (ne pas changer sans accord)
+
+- **Un porte-fusible gPV (ou disjoncteur DC 2P) par string**, même sous 3 strings en parallèle, où la norme ne l'exige pas.
+- Onduleur hybride à plusieurs MPPT intégrés : les strings sont répartis sur **toutes les entrées libres**, avec un circuit séparé par entrée (sectionneur 2P, parafoudre, câble).
+- Protections DC : Ucpv ≥ 1,2 × Voc de la chaîne par temps froid.
+- Prix du catalogue : **indicatifs**, modifiables par l'utilisateur.
+- Normes affichées : CEI 60617, NF C 15-100, UTE C 15-712.
+
+## Données du catalogue
+
+- Toute nouvelle fiche ou correction se fait d'après la **fiche officielle du fabricant**, citée dans le commentaire du bloc et, si possible, dans `FICHE_OFF`.
+- Vérifier en particulier la **tension PV max** (risque de destruction de l'onduleur), la plage MPPT, le nombre de MPPT et le courant par MPPT (ne pas le confondre avec le courant de charge).
+- Après une correction de fiche, prévenir le propriétaire : les clients doivent rouvrir les projets qui utilisent ce matériel.
+
+## Communication
+
+- Le propriétaire travaille en français, sur téléphone : réponses courtes, sans jargon de code.
+- Après chaque publication, lui proposer un court message à envoyer à ses clients.
