@@ -31,6 +31,13 @@ const setMod = (S, m) => Object.assign(S.mod, { ref: m[0], p: m[3], voc: m[4], v
 const txt = (svg) => String(svg).replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&");
 
 // ---------- 3. cohérence des fiches du catalogue
+// fiches au courant PV élevé déjà contrôlées (référence → source)
+const COURANT_VERIFIE = {
+    "Victron EasySolar-II 48/5000 GX": "MPPT 250/100-Tr intégré : Isc PV max 70 A (fiche Victron)",
+    "Must PV3900-8048 (basse fréquence)": "courant d'entrée non publié par Must ; 70 A retenus par MUPGLOBAL",
+    "Must PV3900-10048 (basse fréquence)": "courant d'entrée non publié par Must ; 70 A retenus par MUPGLOBAL",
+    "Must PV3900-12048 (basse fréquence)": "courant d'entrée non publié par Must ; 70 A retenus par MUPGLOBAL",
+};
 const seen = new Set();
 for (const h of CAT.hyb) {
     const [n, , , v, pc, pk, pv, voc, mpmin, mpmax, nmp, isc, ich, px] = h;
@@ -40,9 +47,24 @@ for (const h of CAT.hyb) {
     if (mpmax > voc) ko(`Catalogue : « ${n} » MPPT max ${mpmax} V au-dessus de la tension PV max ${voc} V`);
     if (!(nmp >= 1 && nmp <= 12 && Number.isInteger(nmp))) ko(`Catalogue : « ${n} » nombre de MPPT incorrect (${nmp})`);
     if (!(isc > 0)) ko(`Catalogue : « ${n} » courant par MPPT incorrect (${isc} A)`);
-    else if (isc > 60) warns.push(`Catalogue : « ${n} » ${isc} A par MPPT : vérifier que ce n'est pas le courant de charge`);
+    else if (isc > 60 && !COURANT_VERIFIE[n]) warns.push(`Catalogue : « ${n} » ${isc} A par MPPT : vérifier que ce n'est pas le courant de charge`);
     if (!(pk >= pc)) ko(`Catalogue : « ${n} » puissance de pointe ${pk} W inférieure à la puissance continue ${pc} W`);
     if (![12, 24, 48, 51.2].includes(v) && v < 100) warns.push(`Catalogue : « ${n} » tension batterie inhabituelle (${v} V)`);
+}
+// fiches contrôlées contre la fiche officielle : [colonne, valeur] (colonnes de CAT.hyb, voir CLAUDE.md)
+const COL = { vmax: 7, mpmin: 8, mpmax: 9, nmp: 10, ipv: 11, ich: 12, pv: 6 };
+const FICHES_REF = {
+    "Victron EasySolar-II 48/5000 GX": { vmax: 250, ipv: 70, ich: 100, pv: 5800 },
+    "Must PV3900-8048 (basse fréquence)": { vmax: 250, mpmin: 64, mpmax: 235, ich: 100, pv: 5000 },
+    "Must PV3900-10048 (basse fréquence)": { vmax: 250, mpmin: 64, mpmax: 235, ich: 200, pv: 10000 },
+    "Must PV3900-12048 (basse fréquence)": { vmax: 250, mpmin: 64, mpmax: 235, ich: 200, pv: 10000 },
+    "Solis S6-EH1P5K-L-PLUS": { vmax: 500 },
+    "Solis S6-EH1P8K-L-PLUS": { vmax: 500 },
+};
+for (const [ref, exp] of Object.entries(FICHES_REF)) {
+    const h = CAT.hyb.find((x) => x[0] === ref);
+    if (!h) { ko(`Fiche vérifiée introuvable dans le catalogue : « ${ref} »`); continue; }
+    for (const [k, v] of Object.entries(exp)) if (h[COL[k]] !== v) ko(`Fiche « ${ref} » : ${k} = ${h[COL[k]]} au lieu de ${v} (fiche officielle)`);
 }
 const seenP = new Set();
 for (const m of PANELS) {
