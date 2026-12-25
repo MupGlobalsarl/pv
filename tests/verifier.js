@@ -15,17 +15,17 @@ if (stop < 0) { console.error("✗ Repère « /* fiches officielles » introuvab
 // aides définies plus loin dans le fichier et utilisées par le moteur
 const grab = (re) => { const m = html.match(re); return m ? m[0] : ""; };
 const helpers = [grab(/^const NF = \{\};$/m), grab(/^const nf = .*$/m), grab(/^const n0 = .*$/m), grab(/^const short = .*$/m)].join("\n");
-const code = eng.slice(0, stop) + "\n" + helpers + "\n;globalThis.__E = { CAT, PANELS, defaults, compute, unifilaireMobileSVG, unifilaireSVG };";
+const code = eng.slice(0, stop) + "\n" + helpers + "\n;globalThis.__E = { CAT, PANELS, defaults, compute, unifilaireMobileSVG, unifilaireSVG, cabIz };";
 const ctx = { console, Intl, Math, JSON, Date, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
 ctx.globalThis = ctx; ctx.window = ctx; ctx.self = ctx;
 vm.createContext(ctx);
 try { vm.runInContext(code, ctx, { filename: "moteur.js" }); }
 catch (e) { console.error("✗ Le moteur ne se charge pas :", e.message); process.exit(1); }
-const { CAT, PANELS, defaults, compute, unifilaireMobileSVG, unifilaireSVG } = ctx.__E;
+const { CAT, PANELS, defaults, compute, unifilaireMobileSVG, unifilaireSVG, cabIz } = ctx.__E;
 
 // ---------- 2. outils
 const errs = [], warns = [];
-const ko = (m) => { if (errs.length < 400) errs.push(m); };
+const ko = (m) => { if (errs.length < (+process.env.MAXERR || 400)) errs.push(m); };
 const num = (x) => typeof x === "number" && isFinite(x);
 const setMod = (S, m) => Object.assign(S.mod, { ref: m[0], p: m[3], voc: m[4], vmp: m[5], isc: m[6], imp: m[7], kvoc: m[8], kp: m[9], kvmp: m[9] });
 const txt = (svg) => String(svg).replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&");
@@ -103,11 +103,25 @@ for (const c of configs) {
     if (!R.ISVIC && R.chkHyb && R.NMPPT > R.NINV * R.H.nmp) ko(`${L} : ${R.NMPPT} entrées MPPT utilisées pour ${R.NINV * R.H.nmp} disponibles, sans alerte`);
     if (!R.ISVIC && R.chkHyb && R.NSTR >= 2 && R.NINV * R.H.nmp >= 2 && R.NMPPT < Math.min(R.NSTR, R.NINV * R.H.nmp)) ko(`${L} : strings en parallèle sur un MPPT alors que des entrées restent libres`);
     if (!R.ISCBAD && R.STRMPPT * S.mod.isc > R.MPPTISC * 1.0001 && R.chkHyb !== false && R.chkString) ko(`${L} : ${R.STRMPPT} string(s) × ${S.mod.isc} A > ${R.MPPTISC} A admis par entrée MPPT, sans alerte`);
+    // câbles : NF C 15-100 – le câble doit supporter le calibre de sa protection (IB ≤ In ≤ Iz)
+    for (const cb of R.cables || []) {
+        if (!(cb.n > 0)) continue;
+        if (cb.sec == null) { if (cb.nom.startsWith("Batterie") && cb.fuse <= 400 && cb.G < 100) ko(`${L} : aucune section proposée pour « ${cb.nom} » (${cb.I.toFixed(0)} A)`); continue; }
+        const prot = cb.nom.startsWith("Onduleur") ? R.DJAC : cb.fuse;
+        // courant admissible recalculé ici, indépendamment du moteur
+        const iz = cb.cab ? (cb.cab.par || 1) * cabIz(cb.cab.a / (cb.cab.par || 1)) : (CAT.secs.find((x) => x[0] === cb.sec) || [])[1];
+        if (!(iz > 0)) ko(`${L} : câble « ${cb.nom} » sans courant admissible connu`);
+        else if (prot > iz + 0.01) ko(`${L} : câble « ${cb.nom} » ${cb.secT} (Iz ${Math.round(iz)} A) protégé par ${prot} A : le câble n'est pas protégé`);
+        if (prot < cb.I - 0.01) ko(`${L} : câble « ${cb.nom} » : protection ${prot} A inférieure au courant ${cb.I.toFixed(1)} A`);
+    }
     // schémas : un projet sur 4, et un sur 2 quand il y a plusieurs MPPT (temps d'exécution)
     if (n % 4 && !(R.NMPPT >= 2 && n % 2 === 0)) continue;
     nSvg++;
     let mob, pdf;
     try { mob = txt(unifilaireMobileSVG(R, S)); } catch (e) { ko(`${L} : le schéma téléphone plante (${e.message})`); continue; }
+    // symbole de l'onduleur : trait assez foncé pour être visible sur fond blanc
+    const ic = (unifilaireMobileSVG(R, S).match(/width="44" height="34" fill="[^"]*" stroke="#(..)(..)(..)"/) || []).slice(1).map((x) => parseInt(x, 16));
+    if (ic.length !== 3 || (0.3 * ic[0] + 0.59 * ic[1] + 0.11 * ic[2]) / 255 > 0.7) ko(`${L} : symbole de l'onduleur invisible sur le schéma téléphone`);
     try { pdf = txt(unifilaireSVG(R, S)); } catch (e) { ko(`${L} : le schéma PDF plante (${e.message})`); continue; }
     if (/undefined|NaN|null/.test(mob)) ko(`${L} : « undefined », « NaN » ou « null » affiché dans le schéma téléphone`);
     if (/undefined|NaN/.test(pdf)) ko(`${L} : « undefined » ou « NaN » affiché dans le schéma PDF`);
@@ -117,6 +131,28 @@ for (const c of configs) {
     if (!sep && !mob.includes("câble principal PV")) ko(`${L} : strings en parallèle mais pas de câble principal PV dans le schéma téléphone`);
     if ((R.STRMPPT >= 3) === pdf.includes("non requis")) ko(`${L} : schéma PDF – mention des fusibles gPV incohérente avec ${R.STRMPPT} string(s) par MPPT`);
     if (!pdf.includes(`Sectionneur DC × ${R.NMPPT}`)) ko(`${L} : schéma PDF – nombre de sectionneurs DC ≠ ${R.NMPPT}`);
+}
+
+// ---------- 4 bis. câble du groupe électrogène : toujours affiché, protégé et conforme en chute de tension
+{
+    let nG = 0;
+    for (const h of [null, ...CAT.hyb.filter((x, i) => i % 6 === 0 || /HESS-HY-S-12K/.test(x[0]))]) for (const mode of ["Autonome", "Hybride"]) for (const ph of ["Monophasé", "Triphasé"]) for (const lg of [5, 20, 60, undefined]) {
+        const S = defaults(); if (h) { S.marque = h[1]; S.invForce = h[0]; } S.mode = mode; S.groupe = "Oui"; S.phases = ph; S.lgrp = lg;
+        const L = `Groupe · ${h ? h[0] : "Victron"} · ${mode} · ${ph} · ${lg} m`;
+        let R, mob, pdf;
+        try { R = compute(S); mob = txt(unifilaireMobileSVG(R, S)); pdf = txt(unifilaireSVG(R, S)); } catch (e) { ko(`${L} : plante (${e.message})`); continue; }
+        nG++;
+        const c = R.CG;
+        if (!c) { ko(`${L} : section du câble du groupe non calculée`); continue; }
+        if (!mob.includes(c.txt)) ko(`${L} : section du câble du groupe absente du schéma téléphone`);
+        if (!pdf.includes(c.txt)) ko(`${L} : section du câble du groupe absente du schéma PDF`);
+        if (/undefined|NaN|null/.test(mob) || /undefined|NaN/.test(pdf)) ko(`${L} : valeur manquante affichée`);
+        if (!c.sec) continue;
+        const iz = CAT.secs.find((x) => x[0] === c.sec)[1], tri = ph === "Triphasé", ig = R.GKVA * 1000 / S.vac / (tri ? 3 : 1);
+        if (iz < R.DJACIN || iz < ig) ko(`${L} : câble ${c.txt} (Iz ${iz} A) pour ${R.DJACIN} A / groupe ${ig.toFixed(1)} A`);
+        if ((tri ? 1 : 2) * S.rho * (lg || 20) * ig / (c.sec * S.vac) > 0.03 + 1e-9) ko(`${L} : chute de tension du câble du groupe > 3 %`);
+    }
+    console.log(`${nG} projets avec groupe électrogène contrôlés`);
 }
 
 // ---------- 5. version
