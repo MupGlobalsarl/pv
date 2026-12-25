@@ -170,6 +170,23 @@ const ab = (html.match(/const APP_BUILD = "(\d+)"/) || [])[1];
 if (ab !== vj.build) ko(`Version : APP_BUILD ${ab} ≠ version.json ${vj.build}`);
 if (!sw.includes(`mupglobal-pv-${vj.build}`)) ko(`Version : le cache de sw.js ne porte pas le numéro ${vj.build} (les clients ne recevraient pas la mise à jour)`);
 
+// ---------- 5 quater. listes : la valeur enregistrée ne doit jamais être le texte affiché (il est traduit)
+for (const m of html.matchAll(/<option (?![^>]*value=)[^>]*>\$\{/g)) ko("Liste sans valeur fixe : le texte traduit serait enregistré dans le projet (" + html.slice(m.index - 90, m.index).replace(/\s+/g, " ") + ")");
+for (const nm of ["I18N_EN", "I18N_SW"]) for (const k of ["Éclairage", "Informatique", "Audiovisuel", "Climatisation", "Froid & eau", "Autre", "Plomb AGM", "Plomb GEL", "Plomb OPzS / OPzV"]) {
+    const l = html.split("\n").find((x) => x.startsWith(`var ${nm} =`)), v = (l.match(new RegExp('"' + k + '": ("[^"]*")')) || [])[1];
+    if (!v || !html.includes(`${v}: "${k}"`)) ko(`FRV : la traduction ${nm} de « ${k} » (${v}) n'est pas reconnue dans les anciens projets`);
+}
+
+// ---------- 5 ter. traductions : chaque nom de case écrit dans l'application existe en anglais et en swahili
+for (const nm of ["I18N_EN", "I18N_SW"]) {
+    const l = html.split("\n").find((x) => x.startsWith(`var ${nm} =`)), d = JSON.parse(l.slice(l.indexOf("{")).trim().replace(/;$/, "")).d;
+    const same = new Set(["Site", "Client", "Date", "Module", "Transport", "E-mail", "Voc", "Vmp", "Isc", "Imp", "RCCM", "cos φ"]);
+    for (const m of html.matchAll(/<label for="[^"]*">([^<$`]*[a-zà-ÿ]{3}[^<$`]*)<\/label>/g)) {
+        let i = 0; const k = m[1].trim(), kn = k.replace(/\d+(?:,\d+)?/g, () => `{${i++}}`);
+        if (!(k in d) && !(kn in d) && !same.has(k)) ko(`Traduction ${nm} : la case « ${k} » n'est pas traduite`);
+    }
+}
+
 // ---------- 5 bis. centre d'aide : une fiche, une vidéo et 3 images par rubrique ; rien de téléchargeable
 {
     const root = path.join(__dirname, ".."), ex = (f) => fs.existsSync(path.join(root, f));
