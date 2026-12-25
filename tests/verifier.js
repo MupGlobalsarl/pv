@@ -211,6 +211,24 @@ for (const nm of ["I18N_EN", "I18N_SW"]) {
         const c = require("crypto").createDecipheriv("aes-128-ctr", Buffer.from(kV, "hex"), Buffer.from(iv[k], "hex")), b = c.update(fs.readFileSync(path.join(root, `aide/v/${k}.dat`))), i = b.indexOf("mp4a");
         if (i < 0 || b.readUInt16BE(i + 28) < 44100) ko(`Aide : son de la vidéo « ${k} » à ${i < 0 ? "?" : b.readUInt16BE(i + 28)} Hz (44 100 Hz au moins)`);
     }
+    // vidéos dans les autres langues : complètes, lisibles, mêmes cases que la vidéo française
+    const aX = JSON.parse((html.match(/const AIDE_X = (\{.*?\});\n/) || ["", "{}"])[1]);
+    if (!aX.en) ko("Aide : les vidéos anglaises ont disparu");
+    for (const l of Object.keys(aX)) for (const k of kAide) {
+        const x = aX[l][k], f = path.join(root, `aide/v/${l}/${k}.dat`);
+        if (!x || !fs.existsSync(f)) { ko(`Aide : vidéo « ${k} » absente en « ${l} »`); continue; }
+        const c = require("crypto").createDecipheriv("aes-128-ctr", Buffer.from(kV, "hex"), Buffer.from(x[0], "hex")), b = c.update(fs.readFileSync(f)), i = b.indexOf("mp4a");
+        if (b.toString("latin1", 4, 8) !== "ftyp" || i < 0 || b.readUInt16BE(i + 28) < 44100) ko(`Aide : vidéo « ${k} » (${l}) illisible ou son sous 44 100 Hz`);
+        if (!ex(x[4])) ko(`Aide : image de la vidéo « ${k} » (${l}) absente`);
+        x[3].forEach((c, i) => { if (!(c[0] >= 0 && c[0] < x[1]) || (i && c[0] <= x[3][i - 1][0]) || !c[1]) ko(`Aide : repère « ${c[1]} » de « ${k} » (${l}) mal placé`); });
+        if (k !== "install" && x[3].length < (chs[k] || []).length) ko(`Aide : « ${k} » (${l}) explique ${x[3].length} cases, ${(chs[k] || []).length} en français`);
+    }
+    // sigles et dates du devis : traduits en anglais et en swahili
+    for (const l of ["EN", "SW"]) {
+        const m = html.match(new RegExp(`var I18N_${l} = (\\{.*\\});?\\r?\\n`)), D = m ? JSON.parse(m[1]) : { d: {}, p: [] };
+        for (const t of ["TVA {0} %", "TVA ({0} %)", "TRI", "{0} × Câble solaire", "Démo", "Les modifications sont désactivées."]) if (!D.d[t]) ko(`Traduction ${l} absente : « ${t} »`);
+        for (const t of ["8/9 conformes", "jusqu'au 24/01/2027"]) if (!D.p.some((x) => new RegExp(x[0]).test(t))) ko(`Traduction ${l} absente : « ${t} »`);
+    }
     // chaque case de la rubrique Projet doit être expliquée dans sa vidéo
     const nPar = new Set(html.slice(html.indexOf("function vPar()"), html.indexOf("function vBud()")).match(/fld\("[\w.]+"/g) || []).size;
     if (nPar > (chs.par || []).length) ko(`Aide : ${nPar} cases dans Projet, ${(chs.par || []).length} expliquées dans la vidéo`);
