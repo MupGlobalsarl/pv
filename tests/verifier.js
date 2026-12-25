@@ -172,6 +172,23 @@ if (!sw.includes(`mupglobal-pv-${vj.build}`)) ko(`Version : le cache de sw.js ne
         if (!ex(`aide/v/${k}.dat`)) ko(`Aide : vidéo « ${k} » absente`);
         for (const i of [1, 2, 3]) if (!ex(`aide/manuel/${k}${i}.webp`)) ko(`Aide : image ${i} de « ${k} » absente`);
     }
+    // repères « case par case » : présents pour chaque vidéo, dans l'ordre et dans la durée
+    const chs = JSON.parse((html.match(/const AIDE_CH = (\{.*?\});\n/) || ["", "{}"])[1]), fiches = JSON.parse((html.match(/const AIDE = (\[.*?\]);\n/) || ["", "[]"])[1]);
+    for (const a of fiches) {
+        const L = chs[a[0]] || [];
+        if (L.length < 5) ko(`Aide : la vidéo « ${a[0]} » n'a pas la liste de ses cases`);
+        L.forEach((c, i) => { if (!(c[0] >= 0 && c[0] < a[7]) || (i && c[0] <= L[i - 1][0]) || !c[1]) ko(`Aide : repère « ${c[1]} » de « ${a[0]} » mal placé`); });
+        if (!a[8] || !ex(a[8])) ko(`Aide : image de la vidéo « ${a[0]} » absente`);
+    }
+    // son des vidéos à 44 100 Hz au moins : à 22 050 Hz, certains téléphones lisent à une mauvaise vitesse
+    const kV = (html.match(/AIDE_K = "(\w+)"/) || [])[1], iv = JSON.parse((html.match(/const AIDE_IV = (\{.*?\});/) || ["", "{}"])[1]);
+    for (const k of kAide) if (ex(`aide/v/${k}.dat`)) {
+        const c = require("crypto").createDecipheriv("aes-128-ctr", Buffer.from(kV, "hex"), Buffer.from(iv[k], "hex")), b = c.update(fs.readFileSync(path.join(root, `aide/v/${k}.dat`))), i = b.indexOf("mp4a");
+        if (i < 0 || b.readUInt16BE(i + 28) < 44100) ko(`Aide : son de la vidéo « ${k} » à ${i < 0 ? "?" : b.readUInt16BE(i + 28)} Hz (44 100 Hz au moins)`);
+    }
+    // chaque case de la rubrique Projet doit être expliquée dans sa vidéo
+    const nPar = new Set(html.slice(html.indexOf("function vPar()"), html.indexOf("function vBud()")).match(/fld\("[\w.]+"/g) || []).size;
+    if (nPar > (chs.par || []).length) ko(`Aide : ${nPar} cases dans Projet, ${(chs.par || []).length} expliquées dans la vidéo`);
     const files = fs.readdirSync(root, { recursive: true }).map(String).filter((f) => !f.startsWith(".git"));
     for (const f of files) if (/\.(mp4|webm|mov|pdf)$/i.test(f)) ko(`Aide : « ${f} » est téléchargeable (vidéos et manuel : lecture seulement dans l'application)`);
     const bloc = html.slice(html.indexOf("function vAide()"), html.indexOf("function aideOpen("));
