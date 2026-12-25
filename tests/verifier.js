@@ -167,6 +167,15 @@ for (const tech of ["Lithium LiFePO4", "Plomb AGM"]) { const S = defaults(); S.b
 const vj = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "version.json"), "utf8"));
 const sw = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
 const ab = (html.match(/const APP_BUILD = "(\d+)"/) || [])[1];
+/* icônes : l'empreinte du contenu est dans le nom ; Chrome ne remplace l'icône installée que si l'adresse de l'image change */
+{
+  const F = require("fs"), P = require("path"), R = P.join(__dirname, ".."), sw = F.readFileSync(P.join(R, "sw.js"), "utf8");
+  for (const i of JSON.parse(F.readFileSync(P.join(R, "manifest.webmanifest"), "utf8")).icons) {
+    const h = (i.src.match(/\.([0-9a-f]{8})\.png$/) || [])[1], p = P.join(R, i.src);
+    if (!F.existsSync(p) || h !== require("crypto").createHash("md5").update(F.readFileSync(p)).digest("hex").slice(0, 8)) ko(`Icône ${i.src} : le nom doit contenir l'empreinte du fichier`);
+    if (!sw.includes(`"./${i.src}"`)) ko(`Icône ${i.src} absente de sw.js`);
+  }
+}
 if (ab !== vj.build) ko(`Version : APP_BUILD ${ab} ≠ version.json ${vj.build}`);
 if (!sw.includes(`mupglobal-pv-${vj.build}`)) ko(`Version : le cache de sw.js ne porte pas le numéro ${vj.build} (les clients ne recevraient pas la mise à jour)`);
 
