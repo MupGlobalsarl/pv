@@ -36,6 +36,7 @@ Tout est dans `index.html` (≈ 1,7 Mo, un seul fichier).
 
 - **Un porte-fusible gPV (ou disjoncteur DC 2P) par string**, même sous 3 strings en parallèle, où la norme ne l'exige pas.
 - Onduleur hybride à plusieurs MPPT intégrés : les strings sont répartis sur **toutes les entrées libres**, avec un circuit séparé par entrée (sectionneur 2P, parafoudre, câble).
+- Réserve de vieillissement automatique des batteries : **×1,10 lithium, ×1,20 plomb** (décision du 25/12/2026).
 - Protections DC : Ucpv ≥ 1,2 × Voc de la chaîne par temps froid.
 - Prix du catalogue : **indicatifs**, modifiables par l'utilisateur.
 - Normes affichées : CEI 60617, NF C 15-100, UTE C 15-712.

@@ -155,6 +155,14 @@ for (const c of configs) {
     console.log(`${nG} projets avec groupe électrogène contrôlés`);
 }
 
+// ---------- 4 ter. réserve de vieillissement des batteries : décision MUPGLOBAL, identique dans le calcul et dans le texte affiché
+for (const [tech, k] of [["Lithium LiFePO4", 1.1], ["Plomb AGM", 1.2], ["Plomb GEL", 1.2], ["Plomb OPzS / OPzV", 1.2]]) {
+    const S = defaults(); S.battech = tech; S.batSel = "auto"; const R = compute(S), t = `×${k.toFixed(2).replace(".", ",")} ${tech.startsWith("Lithium") ? "lithium" : "plomb"}`;
+    if (Math.abs(R.KVIEIL - k) > 1e-9) ko(`Batteries ${tech} : réserve de vieillissement ×${R.KVIEIL} au lieu de ×${k}`);
+    if (!html.includes(`hint: "0 = automatique`) || !html.match(/hint: "0 = automatique[^"]*"/)[0].includes(t)) ko(`Batteries ${tech} : le texte de « Vieillissement batteries » n'annonce pas ${t}`);
+}
+for (const tech of ["Lithium LiFePO4", "Plomb AGM"]) { const S = defaults(); S.battech = tech; S.batSel = "auto"; S.kvieil = 1.35; if (compute(S).KVIEIL !== 1.35) ko(`Batteries ${tech} : la valeur de vieillissement saisie par l'utilisateur est ignorée`); }
+
 // ---------- 5. version
 const vj = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "version.json"), "utf8"));
 const sw = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
