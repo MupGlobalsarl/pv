@@ -7,7 +7,7 @@ Android 🤖 et iPhone 📱 · fonctionne sans Internet · mises à jour automat
 <p align="center">
 <a href="https://mupglobalsarl.github.io/pv/installer.html"><b>📲 Page d'installation (Android et iPhone)</b></a> ·
 <a href="https://mupglobalsarl.github.io/pv/"><b>▶ Ouvrir l'application</b></a> ·
-<a href="https://mupglobalsarl.github.io/pv/video-installation.mp4"><b>🎬 Vidéo d'installation</b></a> ·
+<a href="https://mupglobalsarl.github.io/pv/installer.html#video"><b>🎬 Vidéo d'installation</b></a> ·
 <a href="https://mupglobalsarl.github.io/pv/#aide"><b>📖 Manuel utilisateur et vidéos</b></a>
 </p>
 

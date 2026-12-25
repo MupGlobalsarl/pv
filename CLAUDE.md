@@ -40,6 +40,11 @@ Tout est dans `index.html` (≈ 1,7 Mo, un seul fichier).
 - Prix du catalogue : **indicatifs**, modifiables par l'utilisateur.
 - Normes affichées : CEI 60617, NF C 15-100, UTE C 15-712.
 
+## Centre d'aide
+
+- Une fiche et une vidéo par rubrique ; le manuel complet se lit dans l'application (`vAideMan`).
+- **Décision du propriétaire : ni le manuel ni les vidéos ne doivent être téléchargeables.** Ne jamais remettre de `.mp4` ou de `.pdf` dans le dépôt. Vidéos : `aide/v/<rubrique>.dat` (AES-128-CTR, clé `AIDE_K`, vecteur `AIDE_IV`).
+
 ## Données du catalogue
 
 - Toute nouvelle fiche ou correction se fait d'après la **fiche officielle du fabricant**, citée dans le commentaire du bloc et, si possible, dans `FICHE_OFF`.

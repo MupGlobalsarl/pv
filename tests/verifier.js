@@ -126,6 +126,22 @@ const ab = (html.match(/const APP_BUILD = "(\d+)"/) || [])[1];
 if (ab !== vj.build) ko(`Version : APP_BUILD ${ab} ≠ version.json ${vj.build}`);
 if (!sw.includes(`mupglobal-pv-${vj.build}`)) ko(`Version : le cache de sw.js ne porte pas le numéro ${vj.build} (les clients ne recevraient pas la mise à jour)`);
 
+// ---------- 5 bis. centre d'aide : une fiche, une vidéo et 3 images par rubrique ; rien de téléchargeable
+{
+    const root = path.join(__dirname, ".."), ex = (f) => fs.existsSync(path.join(root, f));
+    const kAide = [...(html.match(/const AIDE_IV = (\{.*?\});/) || ["", "{}"])[1].matchAll(/"([a-z]+)":/g)].map((m) => m[1]);
+    const vues = JSON.parse("[" + (html.match(/const SUBS = \[(.*?)\]/) || ["", ""])[1] + "]").filter((k) => !["fiab", "licinfo", "aide"].includes(k)).concat("res", "app", "par", "bud", "projets", "lic", "install");
+    for (const k of vues) if (!kAide.includes(k)) ko(`Aide : la rubrique « ${k} » n'a pas de fiche ni de vidéo`);
+    for (const k of kAide) {
+        if (!ex(`aide/v/${k}.dat`)) ko(`Aide : vidéo « ${k} » absente`);
+        for (const i of [1, 2, 3]) if (!ex(`aide/manuel/${k}${i}.webp`)) ko(`Aide : image ${i} de « ${k} » absente`);
+    }
+    const files = fs.readdirSync(root, { recursive: true }).map(String).filter((f) => !f.startsWith(".git"));
+    for (const f of files) if (/\.(mp4|webm|mov|pdf)$/i.test(f)) ko(`Aide : « ${f} » est téléchargeable (vidéos et manuel : lecture seulement dans l'application)`);
+    const bloc = html.slice(html.indexOf("function vAide()"), html.indexOf("function aideOpen("));
+    if (/<a[^>]*\bdownload\b|Télécharger (le manuel|la vidéo)/.test(bloc + fs.readFileSync(path.join(root, "installer.html"), "utf8"))) ko("Aide : un bouton de téléchargement du manuel ou d'une vidéo est revenu");
+}
+
 // ---------- 6. bilan
 console.log(`MupSOLAR ${vj.ver} (build ${vj.build}) : ${CAT.hyb.length} onduleurs hybrides, ${CAT.mppt.length} régulateurs, ${PANELS.length} panneaux`);
 console.log(`${n} projets calculés, ${nSvg} schémas dessinés`);

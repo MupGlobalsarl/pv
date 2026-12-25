@@ -60,10 +60,10 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:20px 16px 40p
 
   <section class="card" id="video">
     <h2>🎬 Vidéo commentée : installer et activer (Android et iPhone)</h2>
-    <video controls playsinline preload="metadata" poster="img/video-installation-poster.jpg" style="width:100%;max-width:360px;display:block;margin:0 auto;border-radius:14px;background:#000;aspect-ratio:9/16">
-      <source src="video-installation.mp4?v=5" type="video/mp4">
-    </video>
-    <p style="text-align:center;margin:10px 0 0"><a href="video-installation.mp4" download style="color:var(--brand-2);font-weight:700">⬇ Télécharger la vidéo (4,9 Mo, commentée)</a></p>
+    <div style="position:relative;max-width:360px;margin:0 auto" oncontextmenu="return false">
+      <video id="vid" playsinline preload="none" controlslist="nodownload noremoteplayback" disablepictureinpicture disableremoteplayback poster="img/video-installation-poster.jpg" style="width:100%;display:block;border-radius:14px;background:#000;aspect-ratio:9/16"></video>
+      <button id="vplay" type="button" aria-label="Lire la vidéo" style="position:absolute;inset:0;width:100%;border:0;border-radius:14px;background:rgba(0,0,0,.25);color:#fff;cursor:pointer;font:700 17px system-ui,sans-serif"><span style="background:#E8A317;color:#2b1c00;border-radius:99px;padding:14px 22px" id="vtxt">▶ Lire la vidéo</span></button>
+    </div>
   </section>
 
   <div class="tabs" role="tablist">
@@ -126,6 +126,17 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 document.getElementById("inst").addEventListener("click", function () { if (!evt) return; evt.prompt(); evt.userChoice.then(function () { evt = null; document.getElementById("inst").hidden = true; }); });
 window.addEventListener("appinstalled", function () { document.getElementById("inst").hidden = true; });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(function () {});
+var vb = document.getElementById("vplay"), vt = document.getElementById("vtxt");
+function hex(h) { return new Uint8Array(h.match(/../g).map(function (x) { return parseInt(x, 16); })); }
+vb.addEventListener("click", function () {
+  vb.disabled = true; vt.textContent = "Chargement…";
+  fetch("aide/v/install.dat?v=202612251508").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) {
+    return crypto.subtle.importKey("raw", hex("cc51898506a316a315edb61b3c5ca0c2"), "AES-CTR", false, ["decrypt"]).then(function (k) { return crypto.subtle.decrypt({ name: "AES-CTR", counter: hex("19ad89bc3e3c9d7ef68b89523eff1987"), length: 128 }, k, b); });
+  }).then(function (m) {
+    var v = document.getElementById("vid"); v.src = URL.createObjectURL(new Blob([m], { type: "video/mp4" })); v.controls = true; vb.hidden = true;
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+  }).catch(function () { vb.disabled = false; vt.textContent = "Connexion Internet nécessaire – réessayer"; });
+});
 </script>
 </body>
 </html>
