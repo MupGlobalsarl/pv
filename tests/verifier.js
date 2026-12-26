@@ -416,6 +416,15 @@ for (const n of ["vi_m150", "vi_m250", "vi_m250s", "sk_lisun48", "deye_lp1_sg04"
 if (/(licence ou|schémas,) programme Excel/.test(html)) ko("Le programme Excel, retiré de la vente, est encore proposé dans l'application");
 if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a disparu");
 
+// ---------- 5 octies. grille des licences (acceptée par le propriétaire le 26/12/2026) : affichée dans la demande et envoyée dans le message
+{
+    const m = html.match(/const LIC_PRIX = (\[\[.*?\]\]);/);
+    if (!m || m[1].replace(/\s/g, "") !== "[[34,39,59],[59,69,99],[92,109,161],[249,289,429]]") ko("Grille des licences différente de celle acceptée par le propriétaire");
+    if (!html.includes("${licGrid()}${licPayForm()}${licReqForm()}")) ko("La grille des prix n'est plus dans la demande de licence");
+    if (!html.includes('LIC_PAY = ["Airtel Money", "Compte bancaire Rawbank"]') || !html.includes("Paiement : ${LIC_PAY[")) ko("Le mode de paiement (Airtel Money ou Rawbank) manque dans la demande de licence");
+    if (!/Prix : \$\{LIC_PRIX\[c\.d\]\[c\.v\]\} USD/.test(html)) ko("Le prix choisi n'est plus dans le message WhatsApp");
+}
+
 // ---------- 6. bilan
 console.log(`MupSOLAR ${vj.ver} (build ${vj.build}) : ${CAT.hyb.length} onduleurs hybrides, ${CAT.mppt.length} régulateurs, ${PANELS.length} panneaux`);
 console.log(`${n} projets calculés, ${nSvg} schémas dessinés`);
