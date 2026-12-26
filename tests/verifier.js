@@ -15,7 +15,7 @@ if (stop < 0) { console.error("✗ Repère « /* fiches officielles » introuvab
 // aides définies plus loin dans le fichier et utilisées par le moteur
 const grab = (re) => { const m = html.match(re); return m ? m[0] : ""; };
 const helpers = [grab(/^const NF = \{\};$/m), grab(/^const nf = .*$/m), grab(/^const n0 = .*$/m), grab(/^const short = .*$/m)].join("\n");
-const code = eng.slice(0, stop) + "\n" + helpers + "\n;globalThis.__E = { CAT, PANELS, defaults, compute, unifilaireMobileSVG, unifilaireSVG, cabIz };";
+const code = eng.slice(0, stop) + "\n" + helpers + "\n;globalThis.__E = { CAT, PANELS, defaults, compute, unifilaireMobileSVG, unifilaireSVG, cabIz, circuitsOf: typeof circuitsOf === 'function' ? circuitsOf : null };";
 const ctx = { console, Intl, Math, JSON, Date, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
 ctx.globalThis = ctx; ctx.window = ctx; ctx.self = ctx;
 vm.createContext(ctx);
@@ -131,6 +131,69 @@ for (const c of configs) {
     if (!sep && !mob.includes("câble principal PV")) ko(`${L} : strings en parallèle mais pas de câble principal PV dans le schéma téléphone`);
     if ((R.STRMPPT >= 3) === pdf.includes("non requis")) ko(`${L} : schéma PDF – mention des fusibles gPV incohérente avec ${R.STRMPPT} string(s) par MPPT`);
     if (!pdf.includes(`Sectionneur DC × ${R.NMPPT}`)) ko(`${L} : schéma PDF – nombre de sectionneurs DC ≠ ${R.NMPPT}`);
+}
+
+// ---------- 4 sexies. deux champs PV d'orientations différentes : jamais en parallèle, énergie suffisante, un seul champ inchangé
+{
+    let nD = 0;
+    const hyb = CAT.hyb.filter((x, i) => i % 4 === 0 || x[10] === 1 && i % 2 === 0), parts = [0.1, 0.3, 0.5, 0.7, 0.9];
+    const cas = [...hyb.map((h) => [h[0], (S) => { S.marque = h[1]; S.invForce = h[0]; S.phases = h[2] === "Tri" ? "Triphasé" : "Monophasé"; }]), ...CAT.mppt.map((m) => ["Victron " + m[0], (S) => { S.mppt = m[0]; }]), ["Victron auto", () => {}]];
+    for (const [nom, f] of cas) for (const part of parts) for (const imp of [0, 7, 14]) for (const ns of imp ? [0] : [0, 3]) {
+        const S = defaults(); f(S); Object.assign(S, { champ2: "Oui", part2: part, az: -90, az2: 90, tilt2: 20, ombr2: 0.1, nsForce: ns }); if (imp) S.imp = { on: true, nmod: imp, ninv: 1, nbat: 4 };
+        const L = `Deux champs · ${nom} · ${part * 100} % · ${imp || "auto"} · série ${ns}`;
+        let R, mob, pdf; try { R = compute(S); mob = txt(unifilaireMobileSVG(R, S)); pdf = txt(unifilaireSVG(R, S)); } catch (e) { ko(`${L} : plante (${e.message})`); continue; }
+        nD++;
+        if (/undefined|NaN|null/.test(mob) || /undefined|NaN/.test(pdf) || R.checks.some((c) => /undefined|NaN/.test(c[1]))) ko(`${L} : valeur manquante affichée`);
+        if (!(R.NSTR2 > 0)) { if (!R.checks.some((c) => c[0] === "ko" && /au moins deux strings/.test(c[1]))) ko(`${L} : pas de second champ, sans alerte`); continue; }
+        const a = R.NSTR - R.NSTR2, b = R.NSTR2, ma = R.NMPPT - R.NMPPT2, mb = R.NMPPT2;
+        if (!(a >= 1 && ma >= 1 && mb >= 1 && ma <= a && mb <= b)) ko(`${L} : répartition incohérente (${a}+${b} strings, ${ma}+${mb} MPPT)`);
+        if (R.STRMPPT !== Math.max(Math.ceil(a / ma), Math.ceil(b / mb))) ko(`${L} : strings par MPPT ${R.STRMPPT} incorrect pour ${a}/${ma} et ${b}/${mb}`);
+        if (!R.ISCBAD && R.STRMPPT * S.mod.isc > R.MPPTISC * 1.0001 && R.chkHyb) ko(`${L} : courant par entrée MPPT dépassé sans alerte`);
+        if (!R.ISVIC && R.chkHyb && R.NMPPT > R.NINV * R.H.nmp) ko(`${L} : plus d'entrées utilisées que disponibles`);
+        if (!R.ISVIC && R.NINV * R.H.nmp < 2 && R.chkHyb) ko(`${L} : deux orientations sur une seule entrée MPPT, sans alerte`);
+        const fc = (a * R.FC1 + b * R.FC2) / R.NSTR;
+        if (Math.abs(fc - R.FCHAMP) > 1e-9 || Math.abs(R.PRODJ - R.PPVINST * R.HSP * S.kpvloss * R.FTEMP * fc * S.etamppt * S.etacab) > 0.01) ko(`${L} : production non pondérée par les deux orientations`);
+        if (!imp && !ns && R.COUV < S.marge - 0.02 && R.chkString) ko(`${L} : champ insuffisant (couverture ${(R.COUV * 100).toFixed(0)} %)`);
+        if (!mob.includes("Champ 1") || !mob.includes("Champ 2") || mob.includes("câble principal PV")) ko(`${L} : le schéma téléphone ne sépare pas les deux champs`);
+        if (!pdf.includes(`champ 2 (bleu clair) : ${b} str.`)) ko(`${L} : second champ absent du schéma PDF`);
+    }
+    // sans second champ, les réglages du champ 2 ne changent rien
+    for (const mq of ["Victron Energy", "Deye", "Growatt"]) {
+        const A = defaults(), B = defaults(); A.marque = B.marque = mq; Object.assign(B, { champ2: "Non", part2: 0.8, tilt2: 60, az2: 180, ombr2: 0.5 });
+        const x = compute(A), y = compute(B); for (const k of ["NMOD", "NSTR", "NMPPT", "PRODAN", "TOTTTC"]) if (x[k] !== y[k]) ko(`${mq} : ${k} change alors que le second champ est désactivé`);
+    }
+    // l'importation du programme Excel garde le second champ (Paramètres §11)
+    for (const k of ["num(114, 0)", "num(115,", "num(116,", "num(117,"]) if (!html.includes(k)) ko(`Importation Excel : second champ PV ignoré (${k})`);
+    console.log(`${nD} projets à deux champs PV contrôlés`);
+}
+
+// ---------- 4 septies. fonctions reprises du programme Excel : charges essentielles, facteur d'utilisation, profil horaire, surface, circuits, réglages
+{
+    const { circuitsOf } = ctx.__E, near = (a, b, e) => Math.abs(a - b) <= (e || 1e-6) * Math.max(1, Math.abs(b));
+    // facteur d'utilisation : 50 % sur 8 h = 100 % sur 4 h ; la puissance ne change pas
+    { const A = defaults(), B = defaults(); A.loads.forEach((l) => (l.fu = 0.5)); B.loads.forEach((l) => { l.hj /= 2; l.hn /= 2; }); const a = compute(A), b = compute(B); if (!near(a.EAC, b.EAC) || !near(a.ENAC, b.ENAC) || a.PAC !== compute(defaults()).PAC || !near(a.TOTTTC, b.TOTTTC)) ko("Facteur d'utilisation : énergie ou puissance incorrecte"); }
+    // charges essentielles : même résultat que si l'appareil non prioritaire était exclu
+    { const A = defaults(), B = defaults(), C = defaults(); A.scen = "Essentielles"; [8, 9].forEach((i) => { A.loads[i].prio = "non"; B.loads[i].on = false; C.loads[i].prio = "non"; }); const a = compute(A), b = compute(B), c = compute(C), z = compute(defaults());
+      for (const k of ["EAC", "PAC", "PPEAK", "NMOD", "NBAT", "TOTTTC"]) { if (a[k] !== b[k]) ko(`Charges essentielles : ${k} incorrect (${a[k]} au lieu de ${b[k]})`); if (c[k] !== z[k]) ko(`Scénario « toutes les charges » : ${k} modifié par la priorité`); }
+      if (circuitsOf(a, A).cir.some((x) => x.it.some((l) => l.prio === "non"))) ko("Charges essentielles : un appareil écarté reste dans les circuits"); }
+    // profil horaire : mêmes totaux de jour et de nuit, simulation différente
+    { const A = defaults(); A.prof = Array.from({ length: 24 }, (_, h) => (h >= 18 && h < 22 ? 3 : 1)); const a = compute(A), z = compute(defaults()), sum = (R) => R.sim.slice(24).reduce((x, y) => x + y.c, 0), jour = (R) => R.sim.slice(24).filter((y) => y.pv > 0).reduce((x, y) => x + y.c, 0);
+      if (!near(sum(a), sum(z)) || !near(jour(a), jour(z))) ko("Profil horaire : les totaux de jour ou de nuit changent"); if (near(a.sim[43].c, z.sim[43].c)) ko("Profil horaire : sans effet sur la simulation"); if (a.TOTTTC !== z.TOTTTC) ko("Profil horaire : le devis change");
+      A.prof = Array(24).fill(0); const n = compute(A); if (!n.sim.every((x) => num(x.c) && num(x.soc)) || !near(sum(n), sum(z))) ko("Profil horaire à zéro : simulation incorrecte"); }
+    // surface : valeurs du programme Excel v1.6 (12 m × 8 m, module 2,278 × 1,134 m, écart 2 cm → 30 en portrait, 30 en paysage)
+    { const S = defaults(); Object.assign(S, { surfL: 12, surfW: 8, modSel: "perso" }); let R = compute(S); if (!R.SURF || R.SURF.P.max !== 30 || R.SURF.Y.max !== 30) ko(`Surface : ${R.SURF && R.SURF.P.max} / ${R.SURF && R.SURF.Y.max} panneaux au lieu de 30 / 30`);
+      S.surfL = 4; R = compute(S); if (R.SURF.ok || !R.checks.some((c) => c[0] === "ko" && /Surface insuffisante/.test(c[1]))) ko("Surface trop petite : pas d'alerte");
+      Object.assign(S, { surfL: 12, surfT: "plat", tilt: 30 }); R = compute(S); if (!(R.SURF.pas > 2.278 * Math.cos(Math.PI / 6))) ko("Toit plat : les rangées se font de l'ombre"); }
+    // circuits : longueur maximale du programme Excel (climatiseur 1 700 W, 2,5 mm²) et section augmentée si le circuit est long
+    { const S = defaults(), R = compute(S), C = circuitsOf(R, S).cir, c = C.find((x) => x.id === "Climatiseur salon (18 000 BTU)"), th = (0.05 - R.cables[3].du) * 230 * 2.5 / (2 * S.rho * 1700 / (230 * 0.9)); if (!c || Math.abs(c.Lmax - th) > 0.11) ko(`Circuits : longueur maximale ${c && c.Lmax} m au lieu de ${th.toFixed(1)} m`);
+      const LONG = {}; C.forEach((x) => (LONG[x.id] = x.Lmax + 20)); S.clen = LONG; const R2 = compute(S), D = circuitsOf(R2, S).cir; if (!D.some((x) => x.up) || D.some((x) => x.ok && x.L > x.Lmax)) ko("Circuits longs : section non augmentée"); if (!R2.checks.some((x) => /Circuits? (longs|terminaux)/.test(x[1]))) ko("Circuits longs : pas de message");
+      for (const x of D) { const iz = CAT.secs.find((q) => q[0] === x.sec)[1]; if (x.In > iz * 1.0001 && x.In <= 50) warns.push(`Circuit ${x.id} : ${x.In} A pour ${x.sec} mm² (Iz ${iz} A)`); if (x.up && !txt(unifilaireMobileSVG(R2, S)).includes(`${x.secT} mm²`)) ko("Circuits longs : section du schéma unifilaire différente"); } }
+    // réglages : une profondeur de décharge plus faible donne plus de batteries ; une chute de tension plus faible ne donne jamais un câble plus petit
+    { const A = defaults(); A.dodu = 0.5; if (!(compute(A).CAHREQ > compute(defaults()).CAHREQ * 1.5)) ko("Profondeur de décharge : réglage sans effet"); const B = defaults(); B.dupv = 0.01; B.dubat = 0.005; const b = compute(B), z = compute(defaults()); b.cables.forEach((c, i) => { if (c.sec && z.cables[i].sec && z.CABSYS === b.CABSYS && c.sec < z.cables[i].sec - 1e-9) ko("Chute de tension réduite : câble plus petit"); }); }
+    // textes : 11 articles et 30 points, traduits dans les deux langues
+    for (const [nom, cle] of [["CGV", 11], ["CK30", 30]]) { const b = (html.match(new RegExp(`const ${nom} = (\\[[\\s\\S]*?\\n?\\]);\\n`)) || [])[1], a = b ? vm.runInNewContext(b) : [], L = nom === "CGV" ? a.map((x) => x[1]) : a.flatMap((x) => x[1]); if (L.length !== cle) ko(`${nom} : ${L.length} textes au lieu de ${cle}`);
+      for (const lg of ["I18N_EN", "I18N_SW"]) { const l = html.split("\n").find((x) => x.startsWith(`var ${lg} = `)), d = JSON.parse(l.slice(l.indexOf("{")).replace(/;\s*$/, "")).d; L.forEach((x) => { let i = 0; const k = x.replace(/(^|[^A-Za-zÀ-ÿ0-9_\-\/.,])(\d{1,3}(?:[   ]\d{3})+|\d+)(?![A-Za-zÀ-ÿ0-9_\-\/])/g, (m, p) => `${p}{${i++}}`); if (!d[k]) ko(`${lg} : texte non traduit « ${x.slice(0, 60)}… »`); }); } }
+    for (const k of ['"Non prioritaire" ? "non"', "st.cvac = num(132", "st.surfL = num(122", 'book.sheet("Profil horaire")']) if (!html.includes(k)) ko(`Importation Excel incomplète (${k})`);
 }
 
 // ---------- 4 bis. câble du groupe électrogène : toujours affiché, protégé et conforme en chute de tension

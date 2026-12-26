@@ -1,5 +1,5 @@
 /* MUPGLOBAL SARL – service worker : application disponible hors connexion, mise à jour automatique quand Internet est disponible */
-const CACHE = "mupglobal-pv-202612261100";
+const CACHE = "mupglobal-pv-202612261130";
 const IMG = "mupglobal-pv-img"; /* photos des produits : cache durable, rempli à la demande puis complété en arrière-plan */
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.6798b7b6.png", "./icon-512.079a803b.png", "./icon-maskable-192.e6d2a0c0.png", "./icon-maskable-512.d7c066f0.png", "./apple-touch-icon.bfc546a1.png", "./installer.html", "./qr-installer.png", "./mupsolar-logo-bleu.webp"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())); });
