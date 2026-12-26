@@ -254,6 +254,15 @@ for (const nm of ["I18N_EN", "I18N_SW"]) {
     if (/<a[^>]*\bdownload\b|Télécharger (le manuel|la vidéo)/.test(bloc + fs.readFileSync(path.join(root, "installer.html"), "utf8"))) ko("Aide : un bouton de téléchargement du manuel ou d'une vidéo est revenu");
 }
 
+// ---------- 5 quater. licences PC et téléphone séparées (décision du propriétaire, 26/12/2026)
+{
+    const src = html.slice(html.indexOf("const LIC_PC ="), html.indexOf("const licNo ="));
+    const gen = (ua, platform, touch) => new Function("navigator", "ALPH", "crypto", src + ";return Array.from({length:3000},()=>newCode())")({ userAgent: ua, platform, maxTouchPoints: touch }, "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", require("crypto").webcrypto);
+    const pc = [["Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140", "Win32", 0], ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edg/140", "Win32", 10]], tel = [["Mozilla/5.0 (Linux; Android 14) Mobile", "Linux armv8l", 5], ["Mozilla/5.0 (X11; Linux x86_64) Chrome/140", "Linux armv8l", 5], ["Mozilla/5.0 (iPhone; CPU iPhone OS 18)", "iPhone", 5]];
+    for (const x of pc) if (!gen(...x).every((c) => /^PC[A-HJ-NP-Z2-9]{6}$/.test(c))) ko("Licence : un ordinateur doit recevoir un code qui commence par PC");
+    for (const x of tel) if (gen(...x).some((c) => c.startsWith("PC") || c.length !== 8)) ko("Licence : un téléphone ne doit jamais recevoir un code PC");
+}
+
 // ---------- 6. bilan
 console.log(`MupSOLAR ${vj.ver} (build ${vj.build}) : ${CAT.hyb.length} onduleurs hybrides, ${CAT.mppt.length} régulateurs, ${PANELS.length} panneaux`);
 console.log(`${n} projets calculés, ${nSvg} schémas dessinés`);
