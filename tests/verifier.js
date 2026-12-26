@@ -86,6 +86,24 @@ for (const h of CAT.hyb) for (const p of panSample) for (const nmod of [0, 8, 12
 for (const m of CAT.mppt) for (const p of panSample) for (const nmod of [0, 8, 12])
     configs.push({ lab: `Victron + ${m[0]} · ${p[0]} · ${nmod || "auto"}`, f: (S) => { S.mppt = m[0]; setMod(S, p); if (nmod) S.imp = { on: true, nmod, ninv: 1, nbat: 4 }; } });
 
+// schéma téléphone : autant de régulateurs, de chaînes et de batteries que dans le calcul, un circuit par entrée MPPT, câble commun assez gros
+function verifSchema(L, R, svg, mob) {
+    const nb = (re) => (svg.match(re) || []).length;
+    if (R.NMPPT >= 2 && !mob.includes(`${R.NMPPT} circuits séparés`)) ko(`${L} : le schéma téléphone ne montre pas ${R.NMPPT} circuits séparés`);
+    if (R.NMPPT < 2 && !mob.includes("câble principal PV")) ko(`${L} : une seule entrée MPPT mais pas de câble principal PV`);
+    if (R.NMPPT >= 2 && mob.includes("câble principal PV")) ko(`${L} : plusieurs MPPT réunis sur un seul câble principal PV`);
+    const reg = nb(/class="reg"/g), nd = +((mob.match(/\(⋯ (\d+) MPPT non/) || [])[1] || 0);
+    if (R.ISVIC && reg + nd !== R.NMPPT) ko(`${L} : ${reg} régulateur(s) dessiné(s) pour ${R.NMPPT} calculé(s)`);
+    if (R.ISVIC && R.NMPPT <= 6 && nd) ko(`${L} : régulateurs non dessinés alors qu'il y a la place`);
+    const bat = nb(/class="bat"/g), nr = +((mob.match(/\(⋯ (\d+) branche/) || [])[1] || 0), parBr = R.NSER <= 4 ? R.NSER || 1 : 1;
+    if (bat / parBr + nr !== (R.NPAR || 1)) ko(`${L} : ${bat / parBr} branche(s) de batteries dessinée(s) pour ${R.NPAR} calculée(s)`);
+    const mods = nb(/width="22" height="26"/g) / Math.min(R.NS || 1, 2), ch = [...mob.matchAll(/(\d+) ch\. /g)].reduce((a, m) => a + +m[1], 0);
+    if (ch ? !nd && ch !== R.NSTR : mods !== R.NSTR) ko(`${L} : ${ch || mods} chaîne(s) dessinée(s) pour ${R.NSTR} calculée(s)`);
+    const c = R.CPM, Ich = R.STRMPPT * R.cables[2].I;
+    if (c && c.sec) { const iz = c.cab ? (c.cab.par || 1) * cabIz(c.cab.a / (c.cab.par || 1)) : c.iz; if (iz < Ich - 0.01) ko(`${L} : câble coffret DC → MPPT (Iz ${Math.round(iz)} A) trop petit pour ${Ich.toFixed(0)} A`); if (!mob.includes(c.secT + " mm²")) ko(`${L} : section du câble vers le MPPT absente du schéma`); }
+    else if (R.chkString && R.chkHyb !== false && !R.ISCBAD) ko(`${L} : aucune section pour la liaison coffret DC → MPPT (${Ich.toFixed(0)} A)`);
+}
+
 let n = 0, nSvg = 0;
 for (const c of configs) {
     const S = defaults(); c.f(S);
@@ -125,12 +143,23 @@ for (const c of configs) {
     try { pdf = txt(unifilaireSVG(R, S)); } catch (e) { ko(`${L} : le schéma PDF plante (${e.message})`); continue; }
     if (/undefined|NaN|null/.test(mob)) ko(`${L} : « undefined », « NaN » ou « null » affiché dans le schéma téléphone`);
     if (/undefined|NaN/.test(pdf)) ko(`${L} : « undefined » ou « NaN » affiché dans le schéma PDF`);
-    const sep = R.NMPPT >= 2 && R.STRMPPT === 1;
-    if (sep && !mob.includes(`${R.NMPPT} circuits séparés`)) ko(`${L} : un string par MPPT, mais le schéma téléphone ne montre pas ${R.NMPPT} circuits séparés`);
-    if (!sep && mob.includes("circuits séparés")) ko(`${L} : le schéma téléphone montre des circuits séparés alors que des strings sont en parallèle`);
-    if (!sep && !mob.includes("câble principal PV")) ko(`${L} : strings en parallèle mais pas de câble principal PV dans le schéma téléphone`);
+    verifSchema(L, R, unifilaireMobileSVG(R, S), mob);
     if ((R.STRMPPT >= 3) === pdf.includes("non requis")) ko(`${L} : schéma PDF – mention des fusibles gPV incohérente avec ${R.STRMPPT} string(s) par MPPT`);
     if (!pdf.includes(`Sectionneur DC × ${R.NMPPT}`)) ko(`${L} : schéma PDF – nombre de sectionneurs DC ≠ ${R.NMPPT}`);
+}
+
+// ---------- 4 octies. parcs importants : 1 à 20 branches de batteries, 1 à 12 régulateurs ; cas signalé le 26/12/2026 (3 régulateurs, 11 batteries, 24 panneaux)
+{
+    let nP = 0;
+    for (const tech of ["Lithium LiFePO4", "Plomb AGM", "Plomb OPzS / OPzV"]) for (const m of CAT.mppt) for (const [nmod, nbat] of [[24, 11], [12, 4], [36, 16], [60, 24], [90, 48]]) for (const c2 of ["Non", "Oui"]) {
+        const S = defaults(); S.battech = tech; if (tech !== "Lithium LiFePO4") S.batSel = "auto"; S.mppt = m[0]; S.champ2 = c2; S.imp = { on: true, nmod, ninv: 1, nbat };
+        const L = `Parc · ${tech} · ${m[0]} · ${nmod} panneaux · ${nbat} batteries · 2 champs ${c2}`;
+        let R, svg; try { R = compute(S); svg = unifilaireMobileSVG(R, S); } catch (e) { ko(`${L} : plante (${e.message})`); continue; }
+        nP++; if (/undefined|NaN/.test(svg)) ko(`${L} : valeur manquante dans le schéma`); verifSchema(L, R, svg, txt(svg));
+    }
+    const S = defaults(); S.imp = { on: true, nmod: 24, ninv: 1, nbat: 11 }; const R = compute(S), svg = unifilaireMobileSVG(R, S);
+    if (R.NREG !== 3 || (svg.match(/class="reg"/g) || []).length !== 3 || (svg.match(/class="bat"/g) || []).length !== 11) ko("Cas du 26/12/2026 : 3 régulateurs et 11 batteries attendus sur le schéma");
+    console.log(`${nP} parcs importants contrôlés`);
 }
 
 // ---------- 4 sexies. deux champs PV d'orientations différentes : jamais en parallèle, énergie suffisante, un seul champ inchangé
