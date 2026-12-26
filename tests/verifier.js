@@ -393,6 +393,12 @@ for (const nm of ["I18N_EN", "I18N_SW"]) {
 
 // ---------- 5 quinquies. photos gardées hors connexion : chaque image de img/list.json existe
 for (const f of JSON.parse(fs.readFileSync(path.join(__dirname, "../img/list.json"), "utf8"))) if (!fs.existsSync(path.join(__dirname, "..", f))) ko(`Image absente : ${f} (img/list.json)`);
+// photos affichées en grand (simulation) : assez de pixels pour que les écrits de l'appareil restent lisibles au zoom (26/12/2026)
+for (const n of ["vi_m150", "vi_m250", "vi_m250s", "sk_lisun48"]) {
+    const f = (html.match(new RegExp(`"${n}": "(img/[^"]+)"`)) || [])[1], b = f && fs.existsSync(path.join(__dirname, "..", f)) ? fs.readFileSync(path.join(__dirname, "..", f)) : null;
+    const w = b && b.toString("latin1", 12, 16) === "VP8X" ? 1 + b.readUIntLE(24, 3) : 0, h = w ? 1 + b.readUIntLE(27, 3) : 0;
+    if (Math.max(w, h) < 360) ko(`Photo trop petite, écrits flous au zoom : ${n} (${w} × ${h})`);
+}
 
 // ---------- 5 sexies. synchronisation : adresse réelle, autorisée par la page, et rien d'envoyé en clair
 {
