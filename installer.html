@@ -61,7 +61,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:20px 16px 40p
   <section class="card" id="video">
     <h2>🎬 Vidéo commentée : installer et activer (Android et iPhone)</h2>
     <div style="position:relative;max-width:360px;margin:0 auto" oncontextmenu="return false">
-      <video id="vid" playsinline preload="none" controlslist="nodownload noremoteplayback" disablepictureinpicture disableremoteplayback poster="img/video-installation-poster.jpg" style="width:100%;display:block;border-radius:14px;background:#000;aspect-ratio:9/16"></video>
+      <video id="vid" playsinline preload="none" controlslist="nodownload noremoteplayback" disablepictureinpicture disableremoteplayback poster="img/video-installation-poster-bleu.jpg" style="width:100%;display:block;border-radius:14px;background:#000;aspect-ratio:9/16"></video>
       <button id="vplay" type="button" aria-label="Lire la vidéo" style="position:absolute;inset:0;width:100%;border:0;border-radius:14px;background:rgba(0,0,0,.25);color:#fff;cursor:pointer;font:700 17px system-ui,sans-serif"><span style="background:#E8A317;color:#2b1c00;border-radius:99px;padding:14px 22px" id="vtxt">▶ Lire la vidéo</span></button>
     </div>
   </section>
@@ -130,8 +130,8 @@ var vb = document.getElementById("vplay"), vt = document.getElementById("vtxt");
 function hex(h) { return new Uint8Array(h.match(/../g).map(function (x) { return parseInt(x, 16); })); }
 vb.addEventListener("click", function () {
   vb.disabled = true; vt.textContent = "Chargement…";
-  fetch("aide/v/install.dat?v=202612251508").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) {
-    return crypto.subtle.importKey("raw", hex("cc51898506a316a315edb61b3c5ca0c2"), "AES-CTR", false, ["decrypt"]).then(function (k) { return crypto.subtle.decrypt({ name: "AES-CTR", counter: hex("19ad89bc3e3c9d7ef68b89523eff1987"), length: 128 }, k, b); });
+  fetch("aide/v/install.dat?v=202612252348").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) {
+    return crypto.subtle.importKey("raw", hex("cc51898506a316a315edb61b3c5ca0c2"), "AES-CTR", false, ["decrypt"]).then(function (k) { return crypto.subtle.decrypt({ name: "AES-CTR", counter: hex("946230b3ac9ac160da1dadf00169b4cb"), length: 128 }, k, b); });
   }).then(function (m) {
     var v = document.getElementById("vid"); v.src = URL.createObjectURL(new Blob([m], { type: "video/mp4" })); v.controls = true; vb.hidden = true;
     var p = v.play(); if (p && p.catch) p.catch(function () {});
