@@ -58,8 +58,8 @@ Tout est dans `index.html` (≈ 1,7 Mo, un seul fichier).
 
 - **Décision du propriétaire : chaque vidéo explique sa rubrique en détail, case après case.** Toute case ajoutée ou modifiée dans l'application doit être ajoutée à la vidéo et à `AIDE_CH` (repères de « Aller directement à une case »).
 - Format des vidéos : H.264 25 images/s, son AAC **44 100 Hz** (jamais 22 050 Hz : mauvaise vitesse de lecture sur certains téléphones), voix posée.
-- **Trois langues** : vidéos françaises dans `aide/v/`, anglaises dans `aide/v/en/` (`AIDE_X.en` : vecteur, durée, taille, repères, image). Sans vidéo dans la langue choisie (swahili pour le moment), la vidéo française est lue. Une case ajoutée doit l'être dans chaque langue.
-- Voix : siwis en français (CC BY 4.0, crédit obligatoire), LJ Speech en anglais (domaine public). La voix Piper swahili « lanfrica » est interdite en usage commercial.
+- **Trois langues** : vidéos françaises dans `aide/v/`, anglaises dans `aide/v/en/`, swahili dans `aide/v/sw/` (`AIDE_X.en`, `AIDE_X.sw` : vecteur, durée, taille, repères, image). Sans vidéo dans la langue choisie, la vidéo française est lue. Une case ajoutée doit l'être dans chaque langue.
+- Voix : siwis en français (CC BY 4.0, crédit obligatoire), LJ Speech en anglais (domaine public), Chatterbox Multilingual en swahili (licence MIT, voix par défaut ; voix automatique choisie par le propriétaire le 25/12/2026). La voix Piper swahili « lanfrica » est interdite en usage commercial.
 - Une vidéo refaite reçoit un **nouveau vecteur** dans `AIDE_IV` et une nouvelle `AIDE_V`.
 - Une fiche et une vidéo par rubrique ; le manuel complet se lit dans l'application (`vAideMan`).
 - **Décision du propriétaire : ni le manuel ni les vidéos ne doivent être téléchargeables.** Ne jamais remettre de `.mp4` ou de `.pdf` dans le dépôt. Vidéos : `aide/v/<rubrique>.dat` (AES-128-CTR, clé `AIDE_K`, vecteur `AIDE_IV`).

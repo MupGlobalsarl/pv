@@ -338,6 +338,7 @@ for (const nm of ["I18N_EN", "I18N_SW"]) {
     // vidéos dans les autres langues : complètes, lisibles, mêmes cases que la vidéo française
     const aX = JSON.parse((html.match(/const AIDE_X = (\{.*?\});\n/) || ["", "{}"])[1]);
     if (!aX.en) ko("Aide : les vidéos anglaises ont disparu");
+    if (!aX.sw) ko("Aide : les vidéos swahili ont disparu");
     for (const l of Object.keys(aX)) for (const k of kAide) {
         const x = aX[l][k], f = path.join(root, `aide/v/${l}/${k}.dat`);
         if (!x || !fs.existsSync(f)) { ko(`Aide : vidéo « ${k} » absente en « ${l} »`); continue; }
@@ -357,8 +358,8 @@ for (const nm of ["I18N_EN", "I18N_SW"]) {
     // sigles et dates du devis : traduits en anglais et en swahili
     for (const l of ["EN", "SW"]) {
         const m = html.match(new RegExp(`var I18N_${l} = (\\{.*\\});?\\r?\\n`)), D = m ? JSON.parse(m[1]) : { d: {}, p: [] };
-        for (const t of ["TVA {0} %", "TVA ({0} %)", "TRI", "{0} × Câble solaire", "Démo", "Les modifications sont désactivées."]) if (!D.d[t]) ko(`Traduction ${l} absente : « ${t} »`);
-        for (const t of ["8/9 conformes", "jusqu'au 24/01/2027"]) if (!D.p.some((x) => new RegExp(x[0]).test(t))) ko(`Traduction ${l} absente : « ${t} »`);
+        for (const t of ["TVA {0} %", "TVA ({0} %)", "TRI", "{0} × Câble solaire", "Démo", "Les modifications sont désactivées.", "Relancer sur WhatsApp", "Fiabilité du réseau", "Inverseur de source", "Part de la nuit fournie par le réseau"]) if (!D.d[t]) ko(`Traduction ${l} absente : « ${t} »`);
+        for (const t of ["8/9 conformes", "jusqu'au 24/01/2027", "Devis envoyé depuis le 26/12/2026", "Heures de SNEL la nuit", "Climatisation 76 %", "Coupure SNEL", "Réseau SNEL"]) if (!D.p.some((x) => new RegExp(x[0]).test(t))) ko(`Traduction ${l} absente : « ${t} »`);
     }
     // chaque case de la rubrique Projet doit être expliquée dans sa vidéo
     const nPar = new Set(html.slice(html.indexOf("function vPar()"), html.indexOf("function vBud()")).match(/fld\("[\w.]+"/g) || []).size;
