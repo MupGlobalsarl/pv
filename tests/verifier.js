@@ -422,6 +422,8 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     if (!m || m[1].replace(/\s/g, "") !== "[[34,39,59],[59,69,99],[92,109,161],[249,289,429]]") ko("Grille des licences différente de celle acceptée par le propriétaire");
     if (!html.includes("${licGrid()}${licPayForm()}${licReqForm()}")) ko("La grille des prix n'est plus dans la demande de licence");
     if (!html.includes('LIC_PAY = ["Airtel Money", "Compte bancaire Rawbank"]') || !html.includes("Paiement : ${LIC_PAY[")) ko("Le mode de paiement (Airtel Money ou Rawbank) manque dans la demande de licence");
+    const rn = (html.match(/function renewMsg\(\) \{[\s\S]*?\n\}/) || [""])[0];
+    if (!rn.includes("LIC_PRIX[c.d][c.v]") || !rn.includes("LIC_PAY[") || !html.includes("${licGrid()}${licPayForm()}<a class=\"btn gold\" id=\"lic-rn\"")) ko("La grille des prix ou le paiement manque dans le renouvellement");
     if (!/Prix : \$\{LIC_PRIX\[c\.d\]\[c\.v\]\} USD/.test(html)) ko("Le prix choisi n'est plus dans le message WhatsApp");
 }
 
