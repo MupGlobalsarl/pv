@@ -326,6 +326,9 @@ for (const nm of ["I18N_EN", "I18N_SW"]) {
     for (const x of tel) if (gen(...x).some((c) => c.startsWith("PC") || c.length !== 8)) ko("Licence : un téléphone ne doit jamais recevoir un code PC");
 }
 
+// ---------- 5 quinquies. photos gardées hors connexion : chaque image de img/list.json existe
+for (const f of JSON.parse(fs.readFileSync(path.join(__dirname, "../img/list.json"), "utf8"))) if (!fs.existsSync(path.join(__dirname, "..", f))) ko(`Image absente : ${f} (img/list.json)`);
+
 // ---------- 6. bilan
 console.log(`MupSOLAR ${vj.ver} (build ${vj.build}) : ${CAT.hyb.length} onduleurs hybrides, ${CAT.mppt.length} régulateurs, ${PANELS.length} panneaux`);
 console.log(`${n} projets calculés, ${nSvg} schémas dessinés`);
