@@ -393,6 +393,10 @@ for (const f of JSON.parse(fs.readFileSync(path.join(__dirname, "../img/list.jso
     if ((html.match(/\$\{join\}/g) || []).length < 3) ko("Synchronisation : la case du code doit rester visible dans tous les cas");
 }
 
+// ---------- 5 septies. le programme Excel n'est plus vendu : l'application ne le propose plus (l'importation des anciennes études reste)
+if (/(licence ou|schémas,) programme Excel/.test(html)) ko("Le programme Excel, retiré de la vente, est encore proposé dans l'application");
+if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a disparu");
+
 // ---------- 6. bilan
 console.log(`MupSOLAR ${vj.ver} (build ${vj.build}) : ${CAT.hyb.length} onduleurs hybrides, ${CAT.mppt.length} régulateurs, ${PANELS.length} panneaux`);
 console.log(`${n} projets calculés, ${nSvg} schémas dessinés`);
