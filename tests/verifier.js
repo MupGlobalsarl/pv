@@ -336,6 +336,18 @@ for (const nm of ["I18N_EN", "I18N_SW"]) {
         if (i < 0 || b.readUInt16BE(i + 28) < 44100) ko(`Aide : son de la vidéo « ${k} » à ${i < 0 ? "?" : b.readUInt16BE(i + 28)} Hz (44 100 Hz au moins)`);
     }
     // vidéos dans les autres langues : complètes, lisibles, mêmes cases que la vidéo française
+    // manuel en anglais et en swahili : mêmes rubriques, mêmes étapes et mêmes images que le français ; aucun conseil en double
+    const aT = JSON.parse((html.match(/const AIDE_T = (\{.*?\});\n/) || ["", "{}"])[1]);
+    for (const f of fiches) if (new Set(f[5]).size !== f[5].length || new Set(f[4]).size !== f[4].length) ko(`Aide : phrase en double dans la fiche « ${f[0]} »`);
+    for (const l of ["en", "sw"]) {
+        if (!aT[l] || !aT[l].i || aT[l].i.o.length !== 7) { ko(`Aide : manuel « ${l} » absent`); continue; }
+        for (const f of fiches) {
+            const t = aT[l].t[f[0]];
+            if (!t) { ko(`Aide : fiche « ${f[0]} » non traduite (${l})`); continue; }
+            if (t[1].length !== f[4].length || t[2].length !== f[5].length || !!t[3] !== !!f[6] || t[4].length !== 3) ko(`Aide : la fiche « ${f[0]} » (${l}) ne correspond plus au français`);
+            for (const i of [1, 2, 3]) if (!ex(`aide/manuel/${l}/${f[0]}${i}.webp`)) ko(`Aide : image ${i} de « ${f[0]} » absente (${l})`);
+        }
+    }
     const aX = JSON.parse((html.match(/const AIDE_X = (\{.*?\});\n/) || ["", "{}"])[1]);
     if (!aX.en) ko("Aide : les vidéos anglaises ont disparu");
     if (!aX.sw) ko("Aide : les vidéos swahili ont disparu");

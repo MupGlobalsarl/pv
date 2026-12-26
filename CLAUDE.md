@@ -62,6 +62,7 @@ Tout est dans `index.html` (≈ 1,7 Mo, un seul fichier).
 - Voix : siwis en français (CC BY 4.0, crédit obligatoire), LJ Speech en anglais (domaine public), Chatterbox Multilingual en swahili (licence MIT, voix par défaut ; voix automatique choisie par le propriétaire le 25/12/2026). La voix Piper swahili « lanfrica » est interdite en usage commercial.
 - Une vidéo refaite reçoit un **nouveau vecteur** dans `AIDE_IV` et une nouvelle `AIDE_V`.
 - Une fiche et une vidéo par rubrique ; le manuel complet se lit dans l'application (`vAideMan`).
+- **Manuel en trois langues** : français dans `AIDE` (et `AIDE_I`, `AIDE_CAP`), anglais et swahili dans `AIDE_T` (même nombre d'étapes et de conseils). Toute modification d'une fiche se fait dans les trois langues. Images : `aide/manuel/`, `aide/manuel/en/`, `aide/manuel/sw/`.
 - **Décision du propriétaire : ni le manuel ni les vidéos ne doivent être téléchargeables.** Ne jamais remettre de `.mp4` ou de `.pdf` dans le dépôt. Vidéos : `aide/v/<rubrique>.dat` (AES-128-CTR, clé `AIDE_K`, vecteur `AIDE_IV`).
 
 ## Données du catalogue
