@@ -388,6 +388,9 @@ for (const f of JSON.parse(fs.readFileSync(path.join(__dirname, "../img/list.jso
     else if (!(html.match(/connect-src ([^;]*)/) || [])[1].includes(u)) ko("Synchronisation : serveur bloqué par la page (connect-src)");
     if (/service_role|sb_secret_/.test(html)) ko("Synchronisation : clé secrète du serveur dans l'application");
     if (!/b: j\.del \? "" : await syCrypt\(/.test(html)) ko("Synchronisation : les projets doivent être chiffrés avant l'envoi");
+    // un appareil resté seul (chacun a affiché son propre code) ne doit jamais lire « À jour », et la case du code reste visible
+    if (!/!syAutres\(\)\.length \? "Aucun autre appareil associé" : SY\.last \? "À jour"/.test(html)) ko("Synchronisation : un appareil seul ne doit pas afficher « À jour »");
+    if ((html.match(/\$\{join\}/g) || []).length < 3) ko("Synchronisation : la case du code doit rester visible dans tous les cas");
 }
 
 // ---------- 6. bilan
