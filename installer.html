@@ -47,7 +47,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:20px 16px 40p
 <header>
   <div><img class="lg" src="mupsolar-logo-bleu.webp" alt="MupSOLAR" width="300" height="300" style="width:150px;height:150px;margin:auto"></div>
   <h1>Installer MupSOLAR</h1>
-  <p>Dimensionnement photovoltaïque · Android et iPhone · fonctionne sans Internet</p>
+  <p>Dimensionnement photovoltaïque · Android, iPhone et ordinateur · fonctionne sans Internet</p>
 </header>
 <div class="wrap">
   <p style="margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#FFF6DA;border-left:5px solid #F5B301;font-size:14px;line-height:1.45">🔒 <b>Seul lien officiel : mupglobalsarl.github.io/pv</b><br>Méfiez-vous des copies : les clés de licence sont délivrées uniquement par MUPGLOBAL SARL, au +243 995 679 353 sur WhatsApp.</p>
@@ -69,6 +69,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:20px 16px 40p
   <div class="tabs" role="tablist">
     <button role="tab" id="tA" aria-selected="true" onclick="tab('A')">🤖 Android</button>
     <button role="tab" id="tI" aria-selected="false" onclick="tab('I')">📱 iPhone</button>
+    <button role="tab" id="tP" aria-selected="false" onclick="tab('P')">💻 PC</button>
   </div>
 
   <section id="pA" class="card">
@@ -101,16 +102,33 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:20px 16px 40p
   </section>
 
 
+  <section id="pP" class="card" hidden>
+    <h2>Installer sur ordinateur (Windows, Mac, Linux)</h2>
+    <ol>
+      <li>Ouvrez cette page dans <b>Google Chrome</b> ou <b>Microsoft Edge</b>.</li>
+      <li>Cliquez sur <b>« Installer l'application »</b> en haut de cette page, puis sur <b>Installer</b>.</li>
+      <li>Ouvrez MupSOLAR avec son <b>icône</b> : dans le menu Démarrer sous Windows. Vous pouvez l'épingler à la barre des tâches (clic droit sur l'icône).</li>
+      <li>Copiez le <b>code de l'appareil</b> de l'ordinateur et envoyez-le à MUPGLOBAL SARL pour recevoir votre clé.</li>
+    </ol>
+    <h3 style="margin:14px 0 4px;font-size:17px">Le bouton « Installer » n'apparaît pas ?</h3>
+    <p style="margin:0 0 8px">Cliquez d'abord sur <b>« Ouvrir l'application »</b>, puis :</p>
+    <ul style="margin:0;padding-left:22px">
+      <li style="margin:8px 0"><b>Chrome :</b> menu <span class="ic">⋮</span> en haut à droite → <b>« Caster, enregistrer et partager »</b> → <b>« Installer la page en tant qu'appli »</b>.</li>
+      <li style="margin:8px 0"><b>Edge :</b> menu <span class="ic">…</span> en haut à droite → <b>« Applications »</b> (parfois dans « Autres outils ») → <b>« Installer ce site en tant qu'application »</b>.</li>
+    </ul>
+    <p class="note" style="margin-bottom:0"><b>Déjà des projets sur votre téléphone ?</b> Sur le téléphone : Plus → <b>Sauvegarder mes projets</b>, puis envoyez-vous le fichier. Sur l'ordinateur : <b>Ouvrir un projet</b> → <b>Restaurer une sauvegarde</b>. Les projets ne passent pas tout seuls d'un appareil à l'autre.</p>
+  </section>
+
   <section class="card" id="pc">
-    <h2>Sur ordinateur ?</h2>
+    <h2>Installer sur un téléphone</h2>
     <div class="qr"><img src="qr-installer.png" alt="QR code vers la page d'installation"><div>Scannez ce code avec l'appareil photo du téléphone pour ouvrir cette page, puis suivez les étapes Android ou iPhone.<br><br><b>Lien :</b> mupglobalsarl.github.io/pv/installer.html</div></div>
   </section>
 
   <section class="card">
     <h2>Bon à savoir</h2>
     <ol>
-      <li>Une licence = un téléphone. Demandez votre clé avec le code affiché dans l'application.</li>
-      <li>Après l'activation, l'application fonctionne <b>sans Internet</b> et se met à jour toute seule quand le téléphone est connecté.</li>
+      <li>Une licence = un appareil : un téléphone ou un ordinateur. Demandez votre clé avec le code affiché dans l'application.</li>
+      <li>Après l'activation, l'application fonctionne <b>sans Internet</b> et se met à jour toute seule quand l'appareil est connecté.</li>
       <li>Ne videz pas les données du navigateur : la clé et vos projets y sont enregistrés. Sauvegardez vos projets avec le bouton ⤓.</li>
     </ol>
   </section>
@@ -118,8 +136,8 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:20px 16px 40p
 <footer>MUPGLOBAL SARL · Lubumbashi, RD Congo · WhatsApp +243 995 679 353 · mupglobalsarl@gmail.com</footer>
 <script>
 var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1), android = /Android/i.test(ua);
-function tab(k){ document.getElementById("pA").hidden = k !== "A"; document.getElementById("pI").hidden = k !== "I"; document.getElementById("tA").setAttribute("aria-selected", k === "A"); document.getElementById("tI").setAttribute("aria-selected", k === "I"); }
-if (ios) tab("I");
+function tab(k){ ["A", "I", "P"].forEach(function (x) { document.getElementById("p" + x).hidden = x !== k; document.getElementById("t" + x).setAttribute("aria-selected", x === k); }); }
+if (ios) tab("I"); else if (!android && !/Mobile/i.test(ua)) tab("P");
 if (ios || android) document.getElementById("pc").hidden = true;
 var evt = null;
 window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); evt = e; document.getElementById("inst").hidden = false; });

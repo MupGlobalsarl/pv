@@ -232,6 +232,13 @@ for (const nm of ["I18N_EN", "I18N_SW"]) {
         x[3].forEach((c, i) => { if (!(c[0] >= 0 && c[0] < x[1]) || (i && c[0] <= x[3][i - 1][0]) || !c[1]) ko(`Aide : repère « ${c[1]} » de « ${k} » (${l}) mal placé`); });
         if (k !== "install" && x[3].length < (chs[k] || []).length) ko(`Aide : « ${k} » (${l}) explique ${x[3].length} cases, ${(chs[k] || []).length} en français`);
     }
+    // ordinateur : le menu de gauche donne accès à toutes les rubriques du téléphone (décision du propriétaire, 26/12/2026)
+    {
+        const side = (html.match(/const SIDE = (\[\[.*?\]\]\]\]);/s) || [])[1] || "", list = (n) => [...((html.match(new RegExp(`const ${n} = \\[(.*?)\\];`, "s")) || [])[1] || "").matchAll(/"([a-z]+)"/g)].map((m) => m[1]);
+        const subs = list("SUBS").filter((k) => !["fiab", "licinfo"].includes(k));
+        if (subs.length < 20) ko("Menu PC : liste des rubriques illisible");
+        for (const k of ["res", "app", "par", "bud", "plus", ...subs]) if (!side.includes(`["${k}",`)) ko(`Menu PC : la rubrique « ${k} » du téléphone manque`);
+    }
     // sigles et dates du devis : traduits en anglais et en swahili
     for (const l of ["EN", "SW"]) {
         const m = html.match(new RegExp(`var I18N_${l} = (\\{.*\\});?\\r?\\n`)), D = m ? JSON.parse(m[1]) : { d: {}, p: [] };
