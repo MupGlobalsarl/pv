@@ -381,6 +381,15 @@ for (const nm of ["I18N_EN", "I18N_SW"]) {
 // ---------- 5 quinquies. photos gardées hors connexion : chaque image de img/list.json existe
 for (const f of JSON.parse(fs.readFileSync(path.join(__dirname, "../img/list.json"), "utf8"))) if (!fs.existsSync(path.join(__dirname, "..", f))) ko(`Image absente : ${f} (img/list.json)`);
 
+// ---------- 5 sexies. synchronisation : adresse réelle, autorisée par la page, et rien d'envoyé en clair
+{
+    const u = (html.match(/const SY_URL = "([^"]*)"/) || [])[1] || "";
+    if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(u)) ko("Synchronisation : adresse du serveur absente ou de test (" + u + ")");
+    else if (!(html.match(/connect-src ([^;]*)/) || [])[1].includes(u)) ko("Synchronisation : serveur bloqué par la page (connect-src)");
+    if (/service_role|sb_secret_/.test(html)) ko("Synchronisation : clé secrète du serveur dans l'application");
+    if (!/b: j\.del \? "" : await syCrypt\(/.test(html)) ko("Synchronisation : les projets doivent être chiffrés avant l'envoi");
+}
+
 // ---------- 6. bilan
 console.log(`MupSOLAR ${vj.ver} (build ${vj.build}) : ${CAT.hyb.length} onduleurs hybrides, ${CAT.mppt.length} régulateurs, ${PANELS.length} panneaux`);
 console.log(`${n} projets calculés, ${nSvg} schémas dessinés`);

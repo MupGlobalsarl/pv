@@ -48,6 +48,12 @@ Tout est dans `index.html` (≈ 1,7 Mo, un seul fichier).
 - **Décision du propriétaire (26/12/2026) : les licences PC et téléphone sont vendues et comptées séparément.** Un nouvel ordinateur reçoit un code `PCxx-xxxx`, un téléphone jamais (`newCode`). Ne jamais changer un code déjà attribué : la clé du client ne marcherait plus.
 - Le format des clés ne change pas ; le numéro s'affiche `PC-0001` sur tout ordinateur (`licNo`).
 
+## Synchronisation entre appareils
+
+- Code `SY…` dans index.html, base de données `sync/schema.sql` (projet Supabase réservé à MupSOLAR, jamais celui de la comptabilité).
+- **Les projets sont chiffrés sur l'appareil** ; la clé ne doit jamais partir vers le serveur. Ne jamais ajouter d'envoi en clair.
+- La révision et l'empreinte de chaque projet sont dans `store.items[id].r` et `.h`. Une rubrique qui crée un réglage vide à l'ouverture doit être ignorée dans `syStHash`, sinon de fausses copies « (autre appareil) » apparaissent.
+
 ## Centre d'aide
 
 - **Décision du propriétaire : chaque vidéo explique sa rubrique en détail, case après case.** Toute case ajoutée ou modifiée dans l'application doit être ajoutée à la vidéo et à `AIDE_CH` (repères de « Aller directement à une case »).
