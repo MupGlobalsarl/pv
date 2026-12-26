@@ -394,7 +394,7 @@ for (const nm of ["I18N_EN", "I18N_SW"]) {
 // ---------- 5 quinquies. photos gardées hors connexion : chaque image de img/list.json existe
 for (const f of JSON.parse(fs.readFileSync(path.join(__dirname, "../img/list.json"), "utf8"))) if (!fs.existsSync(path.join(__dirname, "..", f))) ko(`Image absente : ${f} (img/list.json)`);
 // photos affichées en grand (simulation) : assez de pixels pour que les écrits de l'appareil restent lisibles au zoom (26/12/2026)
-for (const n of ["vi_m150", "vi_m250", "vi_m250s", "sk_lisun48"]) {
+for (const n of ["vi_m150", "vi_m250", "vi_m250s", "sk_lisun48", "deye_lp1_sg04", "deye_lp1_sg01", "deye_lp1_sg01_16", "deye_lp1_sg02", "deye_lp3_sg04", "deye_lp3_sg05", "sk_esun12", "sk_king", "sk_sunpolo", "sk_sunin1", "mu_ph11pro", "mu_pro2", "mu_lp15", "mu_exp", "f26_fla48300tg2", "f26_fla48314", "f26_flb48230", "f26_flb48280", "f26_fla48tg2", "f26_ivgmlp1", "f26_ivgmlp3", "f26_lpba48ol", "f26_trex", "f26_fla48", "vi_es2", "vi_quattro", "vi_m75", "vi_m100", "sr_asp", "sr_se16", "sr_eos10", "sr_hesp"]) {
     const f = (html.match(new RegExp(`"${n}": "(img/[^"]+)"`)) || [])[1], b = f && fs.existsSync(path.join(__dirname, "..", f)) ? fs.readFileSync(path.join(__dirname, "..", f)) : null;
     const w = b && b.toString("latin1", 12, 16) === "VP8X" ? 1 + b.readUIntLE(24, 3) : 0, h = w ? 1 + b.readUIntLE(27, 3) : 0;
     if (Math.max(w, h) < 360) ko(`Photo trop petite, écrits flous au zoom : ${n} (${w} × ${h})`);
