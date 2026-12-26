@@ -104,6 +104,20 @@ function verifSchema(L, R, svg, mob) {
     else if (R.chkString && R.chkHyb !== false && !R.ISCBAD) ko(`${L} : aucune section pour la liaison coffret DC → MPPT (${Ich.toFixed(0)} A)`);
 }
 
+// protection générale des batteries : elle supporte la décharge de tous les onduleurs ET la charge de tous les régulateurs
+function verifBat(L, R, S) {
+    const dch = S.imp ? Math.min(R.IDCTOT, R.IDCADM) : R.IDCTOT, ch = R.ISVIC ? Math.min(R.ICHADM, R.NREG * R.MPPTI) : R.ICHSET, c = R.CBT, I = Math.max(dch, ch), sep = R.ISVIC || R.NINV > 1;
+    if (!c) return ko(`${L} : pas de liaison générale batteries`);
+    const nb = sep ? c.n : 1;
+    if (c.fuse == null || c.sec == null) { if (I / Math.max(1, R.NPAR) < 380) ko(`${L} : pas de fusible ou de câble général batteries pour ${Math.round(I)} A`); return; }
+    if (nb * c.fuse < 1.25 * I - 0.01) ko(`${L} : fusible batteries ${nb} × ${c.fuse} A trop petit pour ${Math.round(I)} A (décharge ${Math.round(dch)} A, charge ${Math.round(ch)} A)`);
+    if (c.iz < c.fuse - 0.01) ko(`${L} : câble batteries ${c.secT} (Iz ${Math.round(c.iz)} A) non protégé par ${c.fuse} A`);
+    if (nb > Math.max(1, R.NPAR)) ko(`${L} : ${nb} circuits batteries pour ${R.NPAR} branche(s)`);
+    const q = (k) => (R.devis.find((d) => d.k === k) || {}).qc || 0;
+    if (sep && (q("cbatg") <= 0 || (!R.BATDJONLY && q("fbatg") !== c.n))) ko(`${L} : protection ou câble général batteries absent du devis`);
+    if (R.STRMPPT > 1 && q("cpvm") < 2 * R.NMPPT * Math.min(S.lmppt, S.lpv)) ko(`${L} : câble coffret DC → MPPT absent du devis`);
+}
+
 let n = 0, nSvg = 0;
 for (const c of configs) {
     const S = defaults(); c.f(S);
@@ -130,8 +144,10 @@ for (const c of configs) {
         const iz = cb.cab ? (cb.cab.par || 1) * cabIz(cb.cab.a / (cb.cab.par || 1)) : (CAT.secs.find((x) => x[0] === cb.sec) || [])[1];
         if (!(iz > 0)) ko(`${L} : câble « ${cb.nom} » sans courant admissible connu`);
         else if (prot > iz + 0.01) ko(`${L} : câble « ${cb.nom} » ${cb.secT} (Iz ${Math.round(iz)} A) protégé par ${prot} A : le câble n'est pas protégé`);
+        if (cb.prot === "str") { if (iz < cb.I - 0.01) ko(`${L} : câble « ${cb.nom} » trop petit`); continue; } // protégé par les fusibles de string
         if (prot < cb.I - 0.01) ko(`${L} : câble « ${cb.nom} » : protection ${prot} A inférieure au courant ${cb.I.toFixed(1)} A`);
     }
+    verifBat(L, R, S);
     // schémas : un projet sur 4, et un sur 2 quand il y a plusieurs MPPT (temps d'exécution)
     if (n % 4 && !(R.NMPPT >= 2 && n % 2 === 0)) continue;
     nSvg++;
@@ -155,10 +171,17 @@ for (const c of configs) {
         const S = defaults(); S.battech = tech; if (tech !== "Lithium LiFePO4") S.batSel = "auto"; S.mppt = m[0]; S.champ2 = c2; S.imp = { on: true, nmod, ninv: 1, nbat };
         const L = `Parc · ${tech} · ${m[0]} · ${nmod} panneaux · ${nbat} batteries · 2 champs ${c2}`;
         let R, svg; try { R = compute(S); svg = unifilaireMobileSVG(R, S); } catch (e) { ko(`${L} : plante (${e.message})`); continue; }
-        nP++; if (/undefined|NaN/.test(svg)) ko(`${L} : valeur manquante dans le schéma`); verifSchema(L, R, svg, txt(svg));
+        nP++; if (/undefined|NaN/.test(svg)) ko(`${L} : valeur manquante dans le schéma`); verifSchema(L, R, svg, txt(svg)); verifBat(L, R, S);
+        if (!txt(svg).includes(`Fusible ${R.CBT && R.CBT.fuse} A + sect.`) && R.CBT && R.CBT.fuse) ko(`${L} : calibre général batteries absent du schéma`);
+        if (!/class="finv"/.test(svg)) ko(`${L} : protection de l'onduleur absente du schéma`);
+    }
+    for (const ninv of [2, 3, 6]) for (const mq of ["Victron Energy", "Deye", "Growatt"]) for (const pb of ["Fusible", "Disjoncteur DC"]) for (const gr of ["Non", "Oui"]) {
+        const S = defaults(); Object.assign(S, { marque: mq, protbat: pb, groupe: gr, imp: { on: true, nmod: 30 * ninv, ninv, nbat: 12 * ninv } });
+        const R = compute(S), svg = unifilaireMobileSVG(R, S), L = `${ninv} onduleurs ${mq} · ${pb} · groupe ${gr}`; nP++; verifBat(L, R, S); if (/undefined|NaN/.test(svg)) ko(`${L} : valeur manquante`); verifSchema(L, R, svg, txt(svg));
     }
     const S = defaults(); S.imp = { on: true, nmod: 24, ninv: 1, nbat: 11 }; const R = compute(S), svg = unifilaireMobileSVG(R, S);
     if (R.NREG !== 3 || (svg.match(/class="reg"/g) || []).length !== 3 || (svg.match(/class="bat"/g) || []).length !== 11) ko("Cas du 26/12/2026 : 3 régulateurs et 11 batteries attendus sur le schéma");
+    if (!R.CBT || R.CBT.fuse !== 355 || !txt(svg).includes("Fusible 355 A")) ko(`Cas du 26/12/2026 : fusible général batteries de 355 A attendu (charge 3 × 85 = 255 A)`);
     console.log(`${nP} parcs importants contrôlés`);
 }
 
