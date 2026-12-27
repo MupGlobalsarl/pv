@@ -430,6 +430,17 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     if (!/Prix : \$\{LIC_PRIX\[c\.d\]\[c\.v\]\} USD/.test(html)) ko("Le prix choisi n'est plus dans le message WhatsApp");
 }
 
+// ---------- 5 nonies. version Play Store (?play=1) : ni prix, ni paiement, ni lien d'achat ; la version ouverte par le lien garde ses prix
+{
+    if (!html.includes('sessionStorage.setItem("mupglobal_pv_play", "1")') || html.includes('localStorage.setItem("mupglobal_pv_play"')) ko("Play Store : le mode doit rester propre à la session, sinon la version ouverte par le lien perd ses prix");
+    if (!html.includes('PLAY ? "" : `${licGrid()}${licPayForm()}${licReqForm()}')) ko("Play Store : la grille des prix est visible dans l'activation");
+    if (!html.includes('${play ? "" : `${licGrid()}${licPayForm()}')) ko("Play Store : la grille des prix est visible dans le renouvellement");
+    if (!html.includes('PLAY ? "Activer une clé" : "Acheter la licence"')) ko("Play Store : le bouton « Acheter la licence » est visible pendant l'essai");
+    if (!/function vLicInfo\(\) \{\s*if \(PLAY\) return vLic\(\);/.test(html)) ko("Play Store : la page des tarifs est accessible");
+    if (!html.includes('if (PLAY) for (const k of ["install", "lic"])')) ko("Play Store : l'aide montre encore les prix des licences");
+    if (!html.includes("APP_NOTES.filter(playNote)") || !html.includes(".filter(playNote).slice(0, 5)")) ko("Play Store : les nouveautés parlent encore des prix");
+}
+
 // ---------- 6. bilan
 console.log(`MupSOLAR ${vj.ver} (build ${vj.build}) : ${CAT.hyb.length} onduleurs hybrides, ${CAT.mppt.length} régulateurs, ${PANELS.length} panneaux`);
 console.log(`${n} projets calculés, ${nSvg} schémas dessinés`);
