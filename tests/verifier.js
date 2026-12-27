@@ -349,6 +349,9 @@ for (const nm of ["I18N_EN", "I18N_SW"]) {
         }
     }
     const aX = JSON.parse((html.match(/const AIDE_X = (\{.*?\});\n/) || ["", "{}"])[1]);
+    // 27/12/2026 : la vidéo « Licence » explique les prix, le paiement et le renouvellement, dans les trois langues
+    for (const [l, r, w] of [["fr", chs.lic, ["Choisissez votre licence", "Mode de paiement", "Voir les prix et renouveler"]], ["en", aX.en && aX.en.lic[3], ["Choose your licence", "Payment method", "See prices and renew"]], ["sw", aX.sw && aX.sw.lic[3], ["Chagua leseni yako", "Njia ya malipo", "Ona bei na uhuishe"]]])
+        for (const x of w) if (!(r || []).some((c) => c[1] === x)) ko(`Aide : la vidéo « Licence » (${l}) n'explique pas « ${x} »`);
     if (!aX.en) ko("Aide : les vidéos anglaises ont disparu");
     if (!aX.sw) ko("Aide : les vidéos swahili ont disparu");
     for (const l of Object.keys(aX)) for (const k of kAide) {
