@@ -491,7 +491,7 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
 // ---------- 5 duodecies. bande défilante des nouveautés : chaque ligne montre une vraie photo du bon modèle
 {
     const m = (html.match(/const BANDE_MAJ = (\[[\s\S]*?\n\]);/) || [])[1], X = (html.match(/const V3D_X = (\{[\s\S]*?\n\});/) || [])[1];
-    if (!m || !html.includes('typeof bandeMaj === "function" ? bandePrj() + bandeMaj()')) ko("Bande des nouveautés absente de l'écran Résultats");
+    if (!m || !html.includes('typeof bandes === "function" ? bandes()')) ko("Bande des nouveautés absente de l'écran Résultats");
     else {
         const L = vm.runInNewContext(m), refs = new Set([CAT.hyb, CAT.mppt, CAT.inv, CAT.bat, PANELS].flatMap((l) => l.map((x) => x[0])));
         if (L.length < 8 || L.length > 26) ko(`Bande des nouveautés : ${L.length} images (8 à 26 attendues)`);
@@ -505,7 +505,7 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
 
 // ---------- 5 terdecies. bande des rubriques du projet : chaque carte ouvre une rubrique qui existe
 {
-    const b = html.slice(html.indexOf("function bandeRub()"), html.indexOf("function bandePrj()")), k = [...b.matchAll(/^        \["(\w+)", "/gm)].map((m) => m[1]);
+    const b = html.slice(html.indexOf("function bandeRub()"), html.indexOf("function bandeDes(")), k = [...b.matchAll(/^        \["(\w+)", "/gm)].map((m) => m[1]);
     const V = ["res", "app", "par", "bud", "plus", ...JSON.parse((html.match(/const SUBS = (\[[^\]]*\])/) || [0, "[]"])[1])];
     if (k.length < 10) ko(`Bande des rubriques : ${k.length} cartes`);
     for (const x of k) if (!V.includes(x)) ko(`Bande des rubriques : la rubrique « ${x} » n'existe pas`);
