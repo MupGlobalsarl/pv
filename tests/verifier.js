@@ -455,6 +455,28 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     if (!html.includes('"forme reconstituée, pas une photo"') || !html.includes('"représentation type, pas une photo"')) ko("Vue tournante : une face sans photo doit être signalée");
 }
 
+// ---------- 5 undecies. local technique du visuel : vraies photos, sans déformation ni débordement
+{
+    const a = html.indexOf("const VIS_AR ="), b = html.indexOf("function visTag(x, y, t)");
+    if (a < 0 || b < a) ko("Visuel : dessin du local technique introuvable (visLocal)");
+    else {
+        const files = fs.readdirSync(path.join(__dirname, "..", "img")), cx = { VIS_DY: 216, DZI_INV: "i", DZI_MPPT: "m", visBadge: () => "", cur: null, prodImg: () => cx.cur };
+        vm.createContext(cx);
+        vm.runInContext(html.slice(a, b) + ";globalThis.V = { visLocal, VIS_AR, VIS_STK, IM: [VIS_GX, VIS_GXT, VIS_SHUNT] };", cx);
+        const { visLocal, VIS_AR, VIS_STK, IM } = cx.V;
+        for (const f of IM) if (!fs.existsSync(path.join(__dirname, "..", f))) ko(`Visuel : photo absente ${f}`);
+        const keys = new Set([...html.matchAll(/"?(\w+)"?: ?"img\/(\w+)\.\w+\.(?:webp|png)"/g)].filter((m) => m[1] === m[2] && !/^(pv_|f26_pv|aide)/.test(m[1])).map((m) => m[1]));
+        for (const k of keys) if (!VIS_AR[k]) ko(`Visuel : proportions de la photo « ${k} » absentes de VIS_AR (image déformée ou trop petite)`);
+        for (const k of Object.keys(VIS_STK)) if (!VIS_AR[k] || !files.some((f) => f.startsWith(k + "."))) ko(`Visuel : photo empilée « ${k} » introuvable`);
+        for (const k of keys) for (const vic of [true, false]) for (const n of [1, 2, 3, 5, 8, 16, 48, 120]) {
+            cx.cur = { src: `img/${k}.x.webp` };
+            const s = visLocal({ ISVIC: vic, INVMODEL: "x", MPPTSEL: "x", NINV: Math.min(n, 9), NMPPT: Math.min(n, 12), NBAT: n, BAT: { ref: "x", v: 48 }, BATDJONLY: n === 1, PBDJ: n % 2 === 0 }, { battech: "Lithium LiFePO4" }, "v1", true);
+            if (/NaN|undefined|Infinity/.test(s)) ko(`Visuel : valeur incorrecte (${k}, ${n})`);
+            for (const m of s.matchAll(/<image href="[^"]+" x="([\d.-]+)" y="([\d.-]+)" width="([\d.-]+)" height="([\d.-]+)"/g)) { const [x, y, w, h] = m.slice(1).map(Number); if (x < 540 || x + w > 895 || y < 818 || y + h > 1135 || (y < 951 && y + h > 951)) { ko(`Visuel : matériel hors de sa place dans le local (${k}, ${n})`); break; } }
+        }
+    }
+}
+
 // ---------- 6. bilan
 console.log(`MupSOLAR ${vj.ver} (build ${vj.build}) : ${CAT.hyb.length} onduleurs hybrides, ${CAT.mppt.length} régulateurs, ${PANELS.length} panneaux`);
 console.log(`${n} projets calculés, ${nSvg} schémas dessinés`);
