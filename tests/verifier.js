@@ -452,7 +452,14 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
         if (!c(q.f, 8) || (q.s && (!/^[LR]$/.test(q.s[0]) || !c(q.s.slice(1), 4))) || (q.t && !c(q.t, 4))) ko(`Vue tournante : position des faces incorrecte pour « ${k} »`);
         if (!/^(pv_|f26_pv)/.test(k) && !(q.a > 0.2 && q.a < 6 && q.d > 0.1 && q.d < 6)) ko(`Vue tournante : proportions incorrectes pour « ${k} »`);
     }
-    if (!html.includes('"forme reconstituée, pas une photo"') || !html.includes('"représentation type, pas une photo"')) ko("Vue tournante : une face sans photo doit être signalée");
+    if (!html.includes("ph.approx || ph.user ? null : V3D_X")) ko("Vue tournante : les bornes d'un autre modèle ne doivent jamais être montrées comme celles de l'appareil");
+    const X = (html.match(/const V3D_X = (\{[\s\S]*?\n\});/) || [])[1], liste = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "img", "list.json"), "utf8")));
+    if (!X) ko("Vue tournante : table V3D_X introuvable");
+    for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) for (const p of Object.values(f)) if (!liste.has(p) || !fs.existsSync(path.join(__dirname, "..", p))) ko(`Vue tournante : vue « ${p} » (${k}) absente ou non gardée hors connexion`);
+    for (const p of liste) if (!fs.existsSync(path.join(__dirname, "..", p))) ko(`Photo « ${p} » absente du dossier img/`);
+    for (const m of html.matchAll(/"(img\/[a-z0-9_]+\.[0-9a-f]{8}\.webp)"/g)) if (!fs.existsSync(path.join(__dirname, "..", m[1]))) ko(`Photo « ${m[1]} » utilisée mais absente`);
+    if (!html.includes("${v3dSpecs(F, ref)}") || !html.includes("m.tex.k = v3dLabel(F, ref, a, c)")) ko("Vue tournante : la fiche technique doit rester visible pendant la rotation et sur la face arrière");
+    if (!html.includes('"forme reconstituée, pas une photo"') || !html.includes('"fiche technique du catalogue, pas une photo"')) ko("Vue tournante : une face sans photo doit être signalée");
 }
 
 // ---------- 5 undecies. local technique du visuel : vraies photos, sans déformation ni débordement
