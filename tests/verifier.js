@@ -488,6 +488,21 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     }
 }
 
+// ---------- 5 duodecies. bande défilante des nouveautés : chaque ligne montre une vraie photo du bon modèle
+{
+    const m = (html.match(/const BANDE_MAJ = (\[[\s\S]*?\n\]);/) || [])[1], X = (html.match(/const V3D_X = (\{[\s\S]*?\n\});/) || [])[1];
+    if (!m || !html.includes('typeof bandeMaj === "function" ? bandeMaj()')) ko("Bande des nouveautés absente de l'écran Résultats");
+    else {
+        const L = vm.runInNewContext(m), refs = new Set([CAT.hyb, CAT.mppt, CAT.inv, CAT.bat, PANELS].flatMap((l) => l.map((x) => x[0])));
+        if (L.length < 8 || L.length > 26) ko(`Bande des nouveautés : ${L.length} images (8 à 26 attendues)`);
+        for (const [v, ref, g] of L) {
+            if (!refs.has(ref)) ko(`Bande des nouveautés : « ${ref} » absent du catalogue`);
+            if (!/^\d{12}$/.test(v) || v > ab || !["b", "p", "n"].includes(g)) ko(`Bande des nouveautés : ligne incorrecte pour « ${ref} »`);
+        }
+        if (new Set(L.map((x) => x[1])).size !== L.length) ko("Bande des nouveautés : matériel en double");
+    }
+}
+
 // ---------- 6. bilan
 console.log(`MupSOLAR ${vj.ver} (build ${vj.build}) : ${CAT.hyb.length} onduleurs hybrides, ${CAT.mppt.length} régulateurs, ${PANELS.length} panneaux`);
 console.log(`${n} projets calculés, ${nSvg} schémas dessinés`);
