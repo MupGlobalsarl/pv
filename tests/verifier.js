@@ -530,6 +530,15 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     }
 }
 
+// ---------- 5 quaterdecies. chaque bloc de code se lit sans erreur, et aucun nom n'est déclaré deux fois (l'écran resterait incomplet)
+{
+    const blocs = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]), vus = new Set();
+    blocs.forEach((b, i) => {
+        try { new vm.Script(b); } catch (e) { ko(`Code : bloc ${i + 1} illisible (${e.message})`); }
+        for (const m of b.matchAll(/^(?:const|let|class) (\w+)/gm)) { if (vus.has(m[1])) ko(`Code : « ${m[1]} » est déclaré deux fois`); vus.add(m[1]); }
+    });
+}
+
 // ---------- 6. bilan
 console.log(`MupSOLAR ${vj.ver} (build ${vj.build}) : ${CAT.hyb.length} onduleurs hybrides, ${CAT.mppt.length} régulateurs, ${PANELS.length} panneaux`);
 console.log(`${n} projets calculés, ${nSvg} schémas dessinés`);
