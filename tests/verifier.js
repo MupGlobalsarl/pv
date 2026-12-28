@@ -441,6 +441,20 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     if (!html.includes("APP_NOTES.filter(playNote)") || !html.includes(".filter(playNote).slice(0, 5)")) ko("Play Store : les nouveautés parlent encore des prix");
 }
 
+// ---------- 5 decies. vue tournante du matériel : bouton présent partout, photos décrites existantes, face sans photo jamais présentée comme une photo
+{
+    if ((html.match(/\$\{v3dChip\((x\.)?ref\)\}/g) || []).length < 4) ko("Vue tournante : bouton « Tourner » absent du catalogue, de la fiche ou du choix en images");
+    const m = html.match(/const V3D_Q = (\{[\s\S]*?\n\});/), Q = m ? vm.runInNewContext("(" + m[1] + ")") : null, im = new Set(fs.readdirSync(path.join(__dirname, "..", "img")).map((f) => f.split(".")[0]));
+    if (!Q) ko("Vue tournante : table V3D_Q introuvable");
+    for (const [k, q] of Object.entries(Q || {})) {
+        if (!im.has(k)) ko(`Vue tournante : photo « ${k} » introuvable dans img/`);
+        const c = (l, n) => Array.isArray(l) && l.length === n && l.every((v) => num(v) && v >= 0 && v <= 100);
+        if (!c(q.f, 8) || (q.s && (!/^[LR]$/.test(q.s[0]) || !c(q.s.slice(1), 4))) || (q.t && !c(q.t, 4))) ko(`Vue tournante : position des faces incorrecte pour « ${k} »`);
+        if (!/^(pv_|f26_pv)/.test(k) && !(q.a > 0.2 && q.a < 6 && q.d > 0.1 && q.d < 6)) ko(`Vue tournante : proportions incorrectes pour « ${k} »`);
+    }
+    if (!html.includes('"forme reconstituée, pas une photo"') || !html.includes('"représentation type, pas une photo"')) ko("Vue tournante : une face sans photo doit être signalée");
+}
+
 // ---------- 6. bilan
 console.log(`MupSOLAR ${vj.ver} (build ${vj.build}) : ${CAT.hyb.length} onduleurs hybrides, ${CAT.mppt.length} régulateurs, ${PANELS.length} panneaux`);
 console.log(`${n} projets calculés, ${nSvg} schémas dessinés`);
