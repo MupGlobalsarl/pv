@@ -34,6 +34,7 @@ Tout est dans `index.html` (≈ 1,7 Mo, un seul fichier).
 - **Version** : à chaque publication, mettre le même numéro `AAAAMMJJHHMM` dans `APP_BUILD` (index.html), `CACHE` (sw.js) et `build` (version.json), et ajouter une note en tête d'`APP_NOTES` et de `version.json`. Le test vérifie que les trois numéros concordent.
 
 - **Bande des nouveautés** (écran Résultats, `BANDE_MAJ`) : à chaque mise à jour de photos ou de modèles, ajouter en tête quelques lignes `[version, référence, genre]` et retirer les plus anciennes (une vingtaine au maximum).
+- **Bande des rubriques** (écran Résultats, `bandeRub`) : une carte par rubrique du projet ouvert ; elle lit `R` et `S`, sans refaire de calcul.
 - **Icônes** : le nom contient l'empreinte MD5 du fichier (`icon-192.xxxxxxxx.png`). Une icône modifiée doit changer de nom (manifest, sw.js, pages), sinon Chrome garde l'ancienne sur les téléphones.
 
 ## Choix techniques de MUPGLOBAL (ne pas changer sans accord)
