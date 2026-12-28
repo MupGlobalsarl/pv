@@ -457,9 +457,12 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     if (!X) ko("Vue tournante : table V3D_X introuvable");
     for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) {
         if (f.m && !CAT.hyb.some((c) => new RegExp(f.m).test(c[0]))) ko(`Vue tournante : aucun modèle du catalogue ne correspond à « ${f.m} » (${k})`);
-        if (Object.keys(f).some((s) => !/^[bRLm]$/.test(s))) ko(`Vue tournante : face inconnue pour « ${k} »`);
+        if (Object.keys(f).some((s) => !/^[bRLmdgo]$/.test(s))) ko(`Vue tournante : face inconnue pour « ${k} »`);
     }
-    for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) for (const p of Object.entries(f).filter(([s]) => s !== "m").map(([, p]) => p)) if (!liste.has(p) || !fs.existsSync(path.join(__dirname, "..", p))) ko(`Vue tournante : vue « ${p} » (${k}) absente ou non gardée hors connexion`);
+    for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) for (const p of Object.entries(f).filter(([s]) => /^[bRL]$/.test(s)).map(([, p]) => p)) if (!liste.has(p) || !fs.existsSync(path.join(__dirname, "..", p))) ko(`Vue tournante : vue « ${p} » (${k}) absente ou non gardée hors connexion`);
+    const ou = (html.match(/const V3_OU = (\{.*\});/) || [])[1];
+    if (!ou) ko("Vue tournante : face des bornes des batteries introuvable (V3_OU)");
+    else for (const [f, re] of Object.entries(vm.runInNewContext("(" + ou + ")"))) for (const k of im) if (re.test(k)) { const q = (Q || {})[k]; if ((f === "t" && !(q && q.t)) || (/^[LR]$/.test(f) && !(q && q.s && q.s[0] === f))) ko(`Vue tournante : le bouton « Bornes » de « ${k} » mène à une face sans photo`); }
     for (const p of liste) if (!fs.existsSync(path.join(__dirname, "..", p))) ko(`Photo « ${p} » absente du dossier img/`);
     for (const m of html.matchAll(/"(img\/[a-z0-9_]+\.[0-9a-f]{8}\.webp)"/g)) if (!fs.existsSync(path.join(__dirname, "..", m[1]))) ko(`Photo « ${m[1]} » utilisée mais absente`);
     if (!html.includes("${v3dSpecs(F, ref)}") || !html.includes("m.tex.k = v3dLabel(F, ref, a, c)")) ko("Vue tournante : la fiche technique doit rester visible pendant la rotation et sur la face arrière");
