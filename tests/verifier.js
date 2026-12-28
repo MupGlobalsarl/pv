@@ -294,6 +294,18 @@ const ab = (html.match(/const APP_BUILD = "(\d+)"/) || [])[1];
 if (ab !== vj.build) ko(`Version : APP_BUILD ${ab} ≠ version.json ${vj.build}`);
 if (!sw.includes(`mupglobal-pv-${vj.build}`)) ko(`Version : le cache de sw.js ne porte pas le numéro ${vj.build} (les clients ne recevraient pas la mise à jour)`);
 
+// ---------- 5 ter. démarrage : la page enregistrée s'affiche sans attendre le réseau (avant le 29/12/2026 : jusqu'à 1,2 s d'attente à chaque ouverture)
+{
+  const L = {}, page = { ok: true, garde: 1 }, boite = { match: async (k) => (/index\.html$/.test(k.url || k) ? page : undefined), put: async () => {}, keys: async () => [] };
+  const ctx = { URL, Promise, setTimeout, console, Request: class { constructor(u) { this.url = u; } }, location: { origin: "https://x.test" }, fetch: () => new Promise(() => {}),
+    caches: { open: async () => boite, match: boite.match, keys: async () => [] },
+    self: { registration: { scope: "https://x.test/pv/" }, addEventListener: (t, f) => { L[t] = f; }, skipWaiting() {}, clients: { claim() {} } } };
+  vm.runInNewContext(sw, ctx);
+  let rep = null; L.fetch({ request: { url: "https://x.test/pv/", method: "GET", mode: "navigate" }, respondWith: (p) => { rep = p; }, waitUntil() {} });
+  global.demarrage = Promise.race([Promise.resolve(rep), new Promise((r) => setTimeout(() => r("attend"), 400))]);
+  global.demarrage = global.demarrage.then((r) => { if (r !== page) ko("Démarrage : sw.js attend le réseau avant d'afficher la page enregistrée"); });
+}
+
 // ---------- 5 quater. listes : la valeur enregistrée ne doit jamais être le texte affiché (il est traduit)
 for (const m of html.matchAll(/<option (?![^>]*value=)[^>]*>\$\{/g)) ko("Liste sans valeur fixe : le texte traduit serait enregistré dans le projet (" + html.slice(m.index - 90, m.index).replace(/\s+/g, " ") + ")");
 for (const nm of ["I18N_EN", "I18N_SW"]) for (const k of ["Éclairage", "Informatique", "Audiovisuel", "Climatisation", "Froid & eau", "Autre", "Plomb AGM", "Plomb GEL", "Plomb OPzS / OPzV"]) {
@@ -540,8 +552,10 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
 }
 
 // ---------- 6. bilan
+global.demarrage.then(() => {
 console.log(`MupSOLAR ${vj.ver} (build ${vj.build}) : ${CAT.hyb.length} onduleurs hybrides, ${CAT.mppt.length} régulateurs, ${PANELS.length} panneaux`);
 console.log(`${n} projets calculés, ${nSvg} schémas dessinés`);
 if (warns.length) console.log(`\n${warns.length} remarque(s) :\n  · ` + warns.slice(0, 20).join("\n  · "));
 if (errs.length) { console.log(`\n✗ ${errs.length} ERREUR(S) – ne pas publier :\n  · ` + errs.join("\n  · ")); process.exit(1); }
 console.log("\n✓ Tous les contrôles sont bons.");
+});

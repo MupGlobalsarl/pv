@@ -37,6 +37,7 @@ Tout est dans `index.html` (≈ 1,7 Mo, un seul fichier).
 - **Bande des nouveautés** (écran Résultats, `BANDE_MAJ`) : à chaque mise à jour de photos ou de modèles, ajouter en tête quelques lignes `[version, référence, genre]` et retirer les plus anciennes (une vingtaine au maximum).
 - **Un grand cadre à deux onglets** (écran Résultats, `bandes`, choix du propriétaire du 28/12/2026) : « Mon projet » et « Nouveautés », modèle fourni par le propriétaire le 29/12/2026 : fond vert, vague jaune et claire, matériel **entier** à droite (jamais caché par un bouton), flèches rondes, un trait par image et compteur, 5 s par image.
 - **Bande des rubriques** (écran Résultats, `bandeRub`) : une carte par rubrique du projet ouvert ; elle lit `R` et `S`, sans refaire de calcul.
+- **Démarrage** (`sw.js`) : la page enregistrée s'affiche tout de suite, sans jamais attendre le réseau ; la nouvelle version s'installe en arrière-plan et s'affiche à l'ouverture suivante, ou tout de suite avec « Mettre à jour maintenant ».
 - **Icônes** : le nom contient l'empreinte MD5 du fichier (`icon-192.xxxxxxxx.png`). Une icône modifiée doit changer de nom (manifest, sw.js, pages), sinon Chrome garde l'ancienne sur les téléphones.
 
 ## Choix techniques de MUPGLOBAL (ne pas changer sans accord)
