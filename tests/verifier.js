@@ -38,6 +38,15 @@ const COURANT_VERIFIE = {
     "Must PV3900-10048 (basse fréquence)": "courant d'entrée non publié par Must ; 70 A retenus par MUPGLOBAL",
     "Must PV3900-12048 (basse fréquence)": "courant d'entrée non publié par Must ; 70 A retenus par MUPGLOBAL",
 };
+// fiche d'origine : chaque matériel des marques suivies ouvre un document ou une page du fabricant (FICHE_OFF)
+{
+    const src = grab(/const FICHE_OFF = \[[\s\S]*?\n\];/);
+    const FO = src ? vm.runInNewContext(src.replace("const FICHE_OFF =", "") .replace(/;\s*$/, "")) : [];
+    if (!FO.length) ko("Fiches d'origine : liste FICHE_OFF introuvable");
+    FO.forEach(([re, u]) => { if (!/^https:\/\/[^\s"']+$/.test(u)) ko(`Fiches d'origine : adresse incorrecte ${u}`); });
+    const suivies = /^(Deye|Felicity|Must|Sako|Raggie|SRNE|Hanchu|BSLBATT|Victron|MultiPlus|Quattro|SmartSolar|Growatt|Dyness|Pylontech|Solis)/;
+    for (const x of [...CAT.inv, ...CAT.mppt, ...CAT.hyb, ...CAT.bat, ...PANELS]) if (suivies.test(x[0]) && !/^(Felicity 1-|Growatt SPF 3000)/.test(x[0]) && !FO.some(([re]) => re.test(x[0]))) ko(`Fiches d'origine : aucun lien pour « ${x[0]} »`);
+}
 const seen = new Set();
 for (const h of CAT.hyb) {
     const [n, , , v, pc, pk, pv, voc, mpmin, mpmax, nmp, isc, ich, px] = h;
@@ -477,7 +486,8 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     else for (const [f, re] of Object.entries(vm.runInNewContext("(" + ou + ")"))) for (const k of im) if (re.test(k)) { const q = (Q || {})[k]; if ((f === "t" && !(q && q.t)) || (/^[LR]$/.test(f) && !(q && q.s && q.s[0] === f))) ko(`Vue tournante : le bouton « Bornes » de « ${k} » mène à une face sans photo`); }
     for (const p of liste) if (!fs.existsSync(path.join(__dirname, "..", p))) ko(`Photo « ${p} » absente du dossier img/`);
     for (const m of html.matchAll(/"(img\/[a-z0-9_]+\.[0-9a-f]{8}\.webp)"/g)) if (!fs.existsSync(path.join(__dirname, "..", m[1]))) ko(`Photo « ${m[1]} » utilisée mais absente`);
-    if (!html.includes("${v3dSpecs(F, ref)}") || !html.includes("m.tex.k = v3dLabel(F, ref, a, c)")) ko("Vue tournante : la fiche technique doit rester visible pendant la rotation et sur la face arrière");
+    if (!html.includes("${v3dSpecs(F, ref)}") || !html.includes('f = m.plq = pv ? "k" : V3_OU.R.test(key) ? "L" : "R"')) ko("Vue tournante : la fiche technique doit rester visible pendant la rotation et sur le côté droit de l'appareil");
+    { const P = (html.match(/const V3_PLQ = (\{[\s\S]*?\n\});/) || [])[1], x = X ? vm.runInNewContext("(" + X + ")") : {}, q = P ? vm.runInNewContext("(" + P + ")") : {}; for (const k of Object.keys(x)) if (x[k].R && !q[k]) ko(`Vue tournante : place de la plaque à préciser sur la photo du côté droit de « ${k} » (V3_PLQ)`); }
     if (!html.includes('"forme reconstituée, pas une photo"') || !html.includes('"fiche technique du catalogue, pas une photo"')) ko("Vue tournante : une face sans photo doit être signalée");
 }
 
