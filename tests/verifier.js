@@ -542,6 +542,16 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     }
 }
 
+// ---------- 5 terdecies B. photos des appareils : chaque appareil proposé par l'application a la bonne photo, dans les trois langues
+{
+    const bl = html.slice(html.indexOf("const AP_IMG = "), html.indexOf("const AP_LIC = ")), AP = vm.runInNewContext(bl.replace(/const /g, "var ") + ";({ AP_IMG, AP_RULES })"), liste = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, "../img/list.json"), "utf8")));
+    for (const [k, f] of Object.entries(AP.AP_IMG)) if (!liste.has(f) || !fs.existsSync(path.join(__dirname, "..", f))) ko(`Appareils : photo absente « ${k} »`);
+    for (const [k] of AP.AP_RULES) if (k && !AP.AP_IMG[k]) ko(`Appareils : règle « ${k} » sans photo`);
+    const qui = (n) => { const r = AP.AP_RULES.find((x) => x[1].test(n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase())); return r ? r[0] : ""; };
+    const ATT = { tv: ['Télé 42" chambre enfant', "Téléviseur LED 43\"", "LED TV 43\"", "TV ya LED 43\""], decodeur: ["Décodeur CANAL+ salon", "TV decoder", "Dekoda ya TV"], congelateur: ["Congélateur 386 L", "Freezer", "Friza"], frigo: ["Réfrigérateur à vaccins", "Refrigerator", "Jokofu"], vitrine: ["Réfrigérateur vitrine", "Display refrigerator", "Jokofu la maonyesho"], fontaine: ["Fontaine à eau (chaud/froid)", "Water dispenser (hot/cold)", "Kisambaza maji (moto/baridi)"], clim: ["Climatiseur salon (18 000 BTU)", "Air conditioner master bedroom", "Kiyoyozi sebuleni"], ventilo: ["Ventilateur", "Fan", "Feni"], ampoule: ["Ampoule LED 10 W", "Éclairage intérieur (LED 10 W)", "Taa za darasa (LED 20 W)"], projecteur: ["Projecteur LED 50 W", "Éclairage extérieur (LED 20 W)", "Outdoor lighting (LED 20 W)", "Taa za nje (LED 20 W)"], laptop: ["Ordinateur portable", "Laptop", "Kompyuta mpakato"], pcfixe: ["PC", "Ordinateur fixe", "Till computer", "Kompyuta ya mezani"], routeur: ["Routeur Wi-Fi", "Wi-Fi router", "Ruta ya Wi-Fi"], pompe: ["Pompe à eau 0,75 kW", "Water pump", "Pampu ya maji"], fer: ["Fer à repasser", "Iron", "Pasi"], microonde: ["Micro-ondes", "Microwave", "Maikrowevu"], lavelinge: ["Machine à laver", "Washing machine", "Mashine ya kufulia"], chargeur: ["Chargeurs de téléphones", "Phone chargers", "Chaja za simu"], camera: ["Caméra de surveillance", "Security camera", "Kamera ya ulinzi"], imprimante: ["Imprimante laser", "Laser printer", "Printa ya leza"], videoproj: ["Vidéoprojecteur", "Video projector", "Projekta ya video"], concentrateur: ["Concentrateur d'oxygène", "Oxygen concentrator", "Mashine ya oksijeni"], autoclave: ["Stérilisateur (autoclave)"], microscope: ["Microscope", "Hadubini"], "": ["Enseigne lumineuse LED", "Lave-vaisselle", "Pompe à chaleur"] };
+    for (const [k, L] of Object.entries(ATT)) for (const n of L) if (qui(n) !== k) ko(`Appareils : « ${n} » montre « ${qui(n) || "aucune photo"} » au lieu de « ${k || "aucune photo"} »`);
+}
+
 // ---------- 5 quaterdecies. chaque bloc de code se lit sans erreur, et aucun nom n'est déclaré deux fois (l'écran resterait incomplet)
 {
     const blocs = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]), vus = new Set();
