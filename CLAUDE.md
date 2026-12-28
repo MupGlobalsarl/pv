@@ -30,6 +30,7 @@ Tout est dans `index.html` (≈ 1,7 Mo, un seul fichier).
   - schéma de connexion en photos, vue 3D, simulation, formules de calcul (`fxRow`), devis (tableau `it`).
   Ces dessins doivent **lire `R`**, jamais refaire le calcul eux-mêmes.
 - **Visuel du projet, local technique** (`visLocal`) : vraies photos du catalogue. Toute nouvelle photo d'onduleur, de régulateur ou de batterie doit avoir sa proportion largeur/hauteur dans `VIS_AR` (et dans `VIS_STK` si elle montre plusieurs modules empilés). Le test le vérifie.
+- **Protections, câbles, accessoires** : `accAll()` (onglets `prot`, `cab`, `acc` du catalogue). Une vraie photo par article (`img/ac_*`), jamais de dessin ; `k` relie l'article aux lignes du devis. Les quantités et calibres viennent de `R.devis`, jamais recalculés.
 - **Traductions** : dictionnaires `I18N_EN` et `I18N_SW` (une ligne JSON chacun). Les nombres d'un texte deviennent `{0}`, `{1}`… dans la clé. Tout nouveau texte affiché doit y être ajouté.
 - **Version** : à chaque publication, mettre le même numéro `AAAAMMJJHHMM` dans `APP_BUILD` (index.html), `CACHE` (sw.js) et `build` (version.json), et ajouter une note en tête d'`APP_NOTES` et de `version.json`. Le test vérifie que les trois numéros concordent.
 

@@ -494,10 +494,12 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     if (!m || !html.includes('typeof bandes === "function" ? bandes()')) ko("Bande des nouveautés absente de l'écran Résultats");
     else {
         const L = vm.runInNewContext(m), refs = new Set([CAT.hyb, CAT.mppt, CAT.inv, CAT.bat, PANELS].flatMap((l) => l.map((x) => x[0])));
+        for (const x of [...html.matchAll(/\{ t: "(?:prot|cab|acc)", f: "[^"]*", n: "([^"]*)"/g)]) refs.add(x[1]);
+        for (const x of [...html.matchAll(/\["((?:H1Z2Z2-K|H07RN-F|PV Wire|Câble batterie)[^"]*)", "(?:pv|dc)"/g)]) refs.add(x[1]);
         if (L.length < 8 || L.length > 26) ko(`Bande des nouveautés : ${L.length} images (8 à 26 attendues)`);
         for (const [v, ref, g] of L) {
             if (!refs.has(ref)) ko(`Bande des nouveautés : « ${ref} » absent du catalogue`);
-            if (!/^\d{12}$/.test(v) || v > ab || !["b", "p", "n"].includes(g)) ko(`Bande des nouveautés : ligne incorrecte pour « ${ref} »`);
+            if (!/^\d{12}$/.test(v) || v > ab || !["b", "p", "n", "a"].includes(g)) ko(`Bande des nouveautés : ligne incorrecte pour « ${ref} »`);
         }
         if (new Set(L.map((x) => x[1])).size !== L.length) ko("Bande des nouveautés : matériel en double");
     }
@@ -509,6 +511,20 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     const V = ["res", "app", "par", "bud", "plus", ...JSON.parse((html.match(/const SUBS = (\[[^\]]*\])/) || [0, "[]"])[1])];
     if (k.length < 10) ko(`Bande des rubriques : ${k.length} cartes`);
     for (const x of k) if (!V.includes(x)) ko(`Bande des rubriques : la rubrique « ${x} » n'existe pas`);
+}
+
+// ---------- 5 terdecies. protections, câbles et accessoires : vraie photo présente et gardée hors connexion, ligne du devis existante, trois langues
+{
+    const A = [...html.matchAll(/^    \{ t: "(prot|cab|acc)", f: ("[^"]*"), n: ("[^"]*"), s: ("[^"]*"), r: ("[^"]*"), im: ([^,]+), c: "([^"]+)", k: (\[[^\]]*\])/gm)], liste = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, "../img/list.json"), "utf8")));
+    if (A.length < 38) ko(`Accessoires : ${A.length} articles seulement`);
+    if (new Set(A.map((m) => m[3])).size !== A.length) ko("Accessoires : nom en double");
+    const num = new RegExp(html.match(/var I18N_NUM = \/(.*)\/g;/)[1], "g"), dic = ["EN", "SW"].map((l) => JSON.parse(html.match(new RegExp(`var I18N_${l} = (\\{.*\\});?\\r?\\n`))[1]).d);
+    for (const m of A) {
+        const im = m[6][0] === '"' ? JSON.parse(m[6]) : (html.match(new RegExp(m[6] + ' = "([^"]+)"')) || [])[1];
+        if (!im || !liste.has(im) || !fs.existsSync(path.join(__dirname, "..", im))) ko(`Accessoires : photo absente pour ${m[3]}`);
+        for (const k of JSON.parse(m[8])) if (!html.includes(`["${k}", L`)) ko(`Accessoires : ligne de devis « ${k} » inconnue (${m[3]})`);
+        for (const x of [m[2], m[3], m[4], m[5]]) { let i = 0; const s = JSON.parse(x), k = s.replace(num, (z, p) => p + "{" + i++ + "}"); if (/^(Victron |\d+ A · )/.test(s) && !/[éèàô]| et | avec /.test(s)) continue; for (const d of dic) if (d[k] == null) ko(`Accessoires : texte non traduit « ${s} »`); }
+    }
 }
 
 // ---------- 6. bilan
