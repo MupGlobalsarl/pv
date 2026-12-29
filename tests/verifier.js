@@ -451,6 +451,15 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     if (!/Prix : \$\{LIC_PRIX\[c\.d\]\[c\.v\]\} USD/.test(html)) ko("Le prix choisi n'est plus dans le message WhatsApp");
 }
 
+// ---------- 5 octies bis. code partenaire (29/12/2026) : case facultative dans la demande, présente dans le message, remplie par le lien « ?code= », absente du renouvellement
+{
+    const f = (n) => (html.match(new RegExp("function " + n + "\\(\\) \\{[\\s\\S]*?\\n\\}")) || [""])[0];
+    if (!f("licReqForm").includes('id="lic-par"')) ko("Code partenaire : la case manque dans la demande de licence");
+    if (!f("licReqMsg").includes("Code partenaire : ")) ko("Code partenaire : absent du message WhatsApp");
+    if (f("renewMsg").includes("Code partenaire")) ko("Code partenaire : il ne concerne que la première licence, pas le renouvellement");
+    if (!html.includes('new URLSearchParams(location.search).get("code")')) ko("Code partenaire : le lien ?code= ne remplit plus la case");
+}
+
 // ---------- 5 nonies. version Play Store (?play=1) : ni prix, ni paiement, ni lien d'achat ; la version ouverte par le lien garde ses prix
 {
     if (!html.includes('sessionStorage.setItem("mupglobal_pv_play", "1")') || html.includes('localStorage.setItem("mupglobal_pv_play"')) ko("Play Store : le mode doit rester propre à la session, sinon la version ouverte par le lien perd ses prix");

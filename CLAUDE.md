@@ -56,6 +56,7 @@ Tout est dans `index.html` (≈ 1,7 Mo, un seul fichier).
 ## Licences
 
 - **Décision du propriétaire (26/12/2026) : les licences PC et téléphone sont vendues et comptées séparément.** Un nouvel ordinateur reçoit un code `PCxx-xxxx`, un téléphone jamais (`newCode`). Ne jamais changer un code déjà attribué : la clé du client ne marcherait plus.
+- **Code partenaire** (décision du propriétaire du 29/12/2026, `LRQ.par`, lien `?code=JEAN01`) : facultatif, dans la première demande seulement ; il n'est jamais vérifié dans l'application (registre des factures, feuille « Partenaires » : 20 % de commission, un mois offert). Ne jamais publier la liste des partenaires ici.
 - Le format des clés ne change pas ; le numéro s'affiche `PC-0001` sur tout ordinateur (`licNo`).
 
 ## Synchronisation entre appareils
