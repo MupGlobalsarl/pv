@@ -511,6 +511,10 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
         for (const k of ["vm12_500", "vm24_500", "vm48_500", "vm12_800", "vm24_800", "vm48_800", "vm_1600", "vm_2000"]) if (!vx[k] || !BH[vx[k].b]) ko(`Vue tournante : bornes HD de « ${k} » absentes`);
         for (const k of ["vq_8", "vq_10", "vq_15", "vm_2000"]) if (!vx[k] || !vx[k].L || !vx[k].R) ko(`Vue tournante : vrais côtés de « ${k} » absents`);
         for (const k of ["vl_12_100", "vl_12_200", "vl_12_330", "vl_24_200", "vl_ng48"]) if (!HV[k]) ko(`Vue tournante : face HD de la batterie « ${k} » absente`);
+        for (const k of ["lx_gen3", "lx_genpro", "lx_gen2", "lx_sna2", "lx_snapro", "lx_trip2"]) if (!HV[k]) ko(`Vue tournante : face HD Luxpower « ${k} » absente`);
+        { const s = vm.runInNewContext("(" + html.match(/const V3D_V = (\[[\s\S]*?\n\]);/)[1] + ")").find((l) => /SNA PRO/.test(l[0])); if (!s || !s[1].L) ko("Vue tournante : vrai côté gauche Luxpower « SNA PRO » absent"); }
+        if (!html.includes("^(vl_|lx_trip2$)")) ko("Vue tournante : interrupteur Luxpower « TriP2 » en double");
+        for (const [k, s] of [["lx_gen3", "LR"], ["lx_genpro", "R"], ["lx_sna2", "L"], ["lx_snapro", "L"], ["lx_trip2", "L"]]) for (const c of s) if (!vx[k] || !vx[k][c]) ko(`Vue tournante : vrai côté ${c} Luxpower « ${k} » absent`);
         for (const k of Object.keys(vx).filter((k) => /^vs\d/.test(k))) if (!HV[k] || !BH[vx[k].b]) ko(`Vue tournante : face ou bornes HD du régulateur « ${k} » absentes`);
         for (const [n, f] of Object.entries(BH)) { const p = path.join(__dirname, "..", f); if (!hd.includes(f) || !fs.existsSync(p)) { ko(`Vue tournante : bornes HD « ${f} » absentes ou effacées à chaque mise à jour`); continue; } const b = fs.readFileSync(p); if (!Object.values(vx).some((x) => x.b === n)) ko(`Vue tournante : bornes HD « ${f} » jamais montrées`); if (b.toString("latin1", 12, 16) !== "VP8 " || (b.readUInt16LE(26) & 16383) !== 2048 || (b.readUInt16LE(28) & 16383) !== 1024) ko(`Vue tournante : bornes HD « ${f} » : taille incorrecte`); }
         for (const [k, f] of Object.entries(HV)) {
