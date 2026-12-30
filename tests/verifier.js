@@ -615,6 +615,24 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     if (!html.includes('back("Visuel du projet") + msCard()')) ko("Maison : la carte a disparu du visuel du projet");
 }
 
+// ---------- 5 terdecies C. photo HD et fiche technique de chaque appareil : fichier présent, proportions exactes, textes traduits
+{
+    const o = (n, f) => vm.runInNewContext("var o = " + html.slice(html.indexOf(`const ${n} = `) + n.length + 9, html.indexOf(f)).replace(/;\s*$/, "") + ";o"), HD = o("AP_HD", "const AP_FT = "), FT = o("AP_FT", "const AP_SRC = "), IM = o("AP_IMG", "const AP_RULES = ");
+    const hd = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, "../img/hd.json"), "utf8"))), liste = JSON.parse(fs.readFileSync(path.join(__dirname, "../img/list.json"), "utf8"));
+    if (liste.some((f) => /^img\/hd\//.test(f))) ko("Photos HD : elles seraient téléchargées d'avance chez tous les clients (img/list.json)");
+    if (!/img\/hd\.json/.test(fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8"))) ko("Photos HD : effacées à chaque mise à jour (sw.js ne lit pas img/hd.json)");
+    const dim = (f) => { const b = fs.readFileSync(path.join(__dirname, "..", f)); return b.toString("latin1", 12, 16) === "VP8X" && b[20] & 16 ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : null; };
+    const num = new RegExp(html.match(/var I18N_NUM = \/(.*)\/g;/)[1], "g"), dic = ["EN", "SW"].map((l) => JSON.parse(html.match(new RegExp(`var I18N_${l} = (\\{.*\\});?\\r?\\n`))[1]).d), vu = new Set();
+    const trad = (s) => { if (vu.has(s)) return; vu.add(s); let i = 0; const k = s.replace(num, (z, p) => p + "{" + i++ + "}"); if (dic.some((d) => d[k] == null)) ko(`Fiche d'appareil : texte non traduit « ${s} »`); };
+    for (const k of Object.keys(IM)) {
+        if (!HD[k] || !HD[k].length) { ko(`Appareils : « ${k} » n'a pas de photo HD`); continue; }
+        for (const [f, w, h] of HD[k]) { const d = fs.existsSync(path.join(__dirname, "..", f)) && dim(f); if (!d || !hd.has(f)) ko(`Appareils : photo HD absente ou sans transparence « ${f} »`); else if (d[0] !== w || d[1] !== h) ko(`Appareils : « ${f} » serait déformée (${w} × ${h} au lieu de ${d[0]} × ${d[1]})`); }
+        const F = FT[k]; if (!F || !F[0] || !/^[pvron]$/.test(F[2]) || F[4].length < 2) { ko(`Appareils : fiche technique incomplète « ${k} »`); continue; }
+        if (F[2] === "o" && !/^https:/.test(F[3])) ko(`Appareils : source officielle sans lien « ${k} »`);
+        for (const [l, v] of F[4]) { trad(l); if (/[àâçéèêëîïôùû]|\b(environ|avec|sans|ou|au|oui|lisez|automatique)\b/.test(v)) trad(v); }
+    }
+}
+
 // ---------- 5 quaterdecies. chaque bloc de code se lit sans erreur, et aucun nom n'est déclaré deux fois (l'écran resterait incomplet)
 {
     const blocs = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]), vus = new Set();

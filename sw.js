@@ -1,5 +1,5 @@
 /* MUPGLOBAL SARL – service worker : application disponible hors connexion, mise à jour automatique quand Internet est disponible */
-const CACHE = "mupglobal-pv-202612301800";
+const CACHE = "mupglobal-pv-202612301830";
 const IMG = "mupglobal-pv-img"; /* photos des produits : cache durable, rempli à la demande puis complété en arrière-plan */
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.6798b7b6.png", "./icon-512.079a803b.png", "./icon-maskable-192.e6d2a0c0.png", "./icon-maskable-512.d7c066f0.png", "./apple-touch-icon.bfc546a1.png", "./installer.html", "./qr-installer.png", "./mupsolar-logo-bleu.webp"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then(async (c) => {
@@ -11,9 +11,10 @@ self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then(as
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("mupglobal-pv-") && k !== CACHE && k !== IMG).map((k) => caches.delete(k)))).then(() => self.clients.claim()).then(() => { imgFill(); })); });
 /* après l'installation : télécharge tranquillement les photos manquantes pour qu'elles soient disponibles hors connexion, et retire les anciennes */
 function imgFill() {
-  return fetch("./img/list.json", { cache: "no-store" }).then((r) => r.json()).then((list) => caches.open(IMG).then(async (c) => {
+  return fetch("./img/list.json", { cache: "no-store" }).then((r) => r.json()).then((list) => fetch("./img/hd.json", { cache: "no-store" }).then((r) => r.json()).then((hd) => [list, hd])).then(([list, hd]) => caches.open(IMG).then(async (c) => {
     const want = new Set(list.map((f) => new URL("./" + f, self.registration.scope).href));
-    for (const req of await c.keys()) if (!want.has(req.url)) await c.delete(req);
+    const garde = new Set(hd.map((f) => new URL("./" + f, self.registration.scope).href)); /* photos HD : jamais téléchargées d'avance (données mobiles), gardées une fois ouvertes */
+    for (const req of await c.keys()) if (!want.has(req.url) && !garde.has(req.url)) await c.delete(req);
     for (const u of want) { if (!(await c.match(u))) { try { const r = await fetch(u); if (r.ok) await c.put(u, r); } catch (e) { return; } } }
   })).catch(() => {});
 }
