@@ -487,7 +487,7 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     if (!X) ko("Vue tournante : table V3D_X introuvable");
     for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) {
         if (f.m && !CAT.hyb.some((c) => new RegExp(f.m).test(c[0]))) ko(`Vue tournante : aucun modèle du catalogue ne correspond à « ${f.m} » (${k})`);
-        if (Object.keys(f).some((s) => !/^[bRLmdgonhz]$/.test(s))) ko(`Vue tournante : face inconnue pour « ${k} »`);
+        if (Object.keys(f).some((s) => !/^[bRLmdgonhzc]$/.test(s))) ko(`Vue tournante : face inconnue pour « ${k} »`);
     }
     for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) for (const p of Object.entries(f).filter(([s]) => /^[bRL]$/.test(s)).map(([, p]) => p)) if (!liste.has(p) || !fs.existsSync(path.join(__dirname, "..", p))) ko(`Vue tournante : vue « ${p} » (${k}) absente ou non gardée hors connexion`);
     // demande du propriétaire (30/12/2026) : de vraies photos du dessous pour les Deye, pas des dessins ; la légende suit le nombre de MPPT de la fiche
@@ -502,6 +502,10 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
         const HV = vm.runInNewContext("(" + ((html.match(/const V3D_HD = (\{.*\});/) || [])[1] || "{}") + ")"), hd = JSON.parse(fs.readFileSync(path.join(__dirname, "../img/hd.json"), "utf8"));
         const dim = (f) => { const b = fs.readFileSync(path.join(__dirname, "..", f)); return b.toString("latin1", 12, 16) === "VP8X" ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : null; };
         if (!Object.keys(HV).length || !/im\.src = nh \|\| ph\.src/.test(html)) ko("Vue tournante : les photos HD ne sont plus utilisées");
+        const BH = vm.runInNewContext("(" + ((html.match(/const V3D_BH = (\{.*\});/) || [])[1] || "{}") + ")"), vx = X ? vm.runInNewContext("(" + X + ")") : {};
+        if (!/i\.src = g \|\| xk\[k\]/.test(html)) ko("Vue tournante : les bornes HD ne sont plus utilisées");
+        for (const k of ["vm2_48_3", "vm2_48_5", "vm2_48_8", "vm2_48_10", "vm2_48_15", "vm2_24_5", "vm2_12_3", "vq2_24_5", "vq2_48_5", "ve_48_3", "ve_48_5", "ve_24_3"]) { const x = vx[k] || {}; if (!x.b || !BH[x.b]) ko(`Vue tournante : bornes HD de « ${k} » absentes`); if (!x.L || !x.R) ko(`Vue tournante : vrais côtés de « ${k} » absents`); }
+        for (const [n, f] of Object.entries(BH)) { const p = path.join(__dirname, "..", f); if (!hd.includes(f) || !fs.existsSync(p)) { ko(`Vue tournante : bornes HD « ${f} » absentes ou effacées à chaque mise à jour`); continue; } const b = fs.readFileSync(p); if (!Object.values(vx).some((x) => x.b === n)) ko(`Vue tournante : bornes HD « ${f} » jamais montrées`); if (b.toString("latin1", 12, 16) !== "VP8 " || (b.readUInt16LE(26) & 16383) !== 2048 || (b.readUInt16LE(28) & 16383) !== 1024) ko(`Vue tournante : bornes HD « ${f} » : taille incorrecte`); }
         for (const [k, f] of Object.entries(HV)) {
             const n = (html.match(new RegExp(`"${k}": "(img/[^"]+)"`)) || [])[1];
             if (!hd.includes(f) || !fs.existsSync(path.join(__dirname, "..", f))) { ko(`Vue tournante : photo HD de « ${k} » absente ou effacée à chaque mise à jour`); continue; }
