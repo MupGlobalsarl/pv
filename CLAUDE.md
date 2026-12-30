@@ -56,6 +56,7 @@ Tout est dans `index.html` (≈ 1,7 Mo, un seul fichier).
 - Protections DC : Ucpv ≥ 1,2 × Voc de la chaîne par temps froid.
 - Prix du catalogue : **indicatifs**, modifiables par l'utilisateur.
 - Normes affichées : CEI 60617, NF C 15-100, UTE C 15-712.
+- **Normes appliquées** (`normesOf`, première partie de « Formules de calcul », reprise dans le dossier technique ; demande du propriétaire du 30/12/2026) : lit `R` et `S`, ne refait aucun calcul. Guide PV selon le fonctionnement : XP C 15-712-3 (hybride avec réseau), UTE C 15-712-2 (autonome). Ce que l'application ne peut pas savoir (calibre maximal du module, résistance de terre, longueurs non saisies) reste « à vérifier », jamais « conforme ». La méthode Victron n'est pas présentée comme une norme.
 
 ## Licences
 

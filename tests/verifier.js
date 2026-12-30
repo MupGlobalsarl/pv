@@ -15,7 +15,7 @@ if (stop < 0) { console.error("✗ Repère « /* fiches officielles » introuvab
 // aides définies plus loin dans le fichier et utilisées par le moteur
 const grab = (re) => { const m = html.match(re); return m ? m[0] : ""; };
 const helpers = [grab(/^const NF = \{\};$/m), grab(/^const nf = .*$/m), grab(/^const n0 = .*$/m), grab(/^const short = .*$/m)].join("\n");
-const code = eng.slice(0, stop) + "\n" + helpers + "\n;globalThis.__E = { CAT, PANELS, defaults, compute, unifilaireMobileSVG, unifilaireSVG, cabIz, circuitsOf: typeof circuitsOf === 'function' ? circuitsOf : null };";
+const code = eng.slice(0, stop) + "\n" + helpers + "\n;globalThis.__E = { CAT, PANELS, defaults, compute, unifilaireMobileSVG, unifilaireSVG, cabIz, circuitsOf: typeof circuitsOf === 'function' ? circuitsOf : null, normesOf: typeof normesOf === 'function' ? normesOf : null };";
 const ctx = { console, Intl, Math, JSON, Date, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
 ctx.globalThis = ctx; ctx.window = ctx; ctx.self = ctx;
 vm.createContext(ctx);
@@ -660,6 +660,27 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
         const F = FT[k]; if (!F || !F[0] || !/^[pvron]$/.test(F[2]) || F[4].length < 2) { ko(`Appareils : fiche technique incomplète « ${k} »`); continue; }
         if (F[2] === "o" && !/^https:/.test(F[3])) ko(`Appareils : source officielle sans lien « ${k} »`);
         for (const [l, v] of F[4]) { trad(l); if (/[àâçéèêëîïôùû]|\b(environ|avec|sans|ou|au|oui|lisez|automatique)\b/.test(v)) trad(v); }
+    }
+}
+
+// ---------- 5 terdecies D. normes appliquées : chaque règle réagit à un vrai défaut, aucune fausse alerte, textes traduits
+{
+    const nO = ctx.__E.normesOf;
+    if (!nO) ko("Normes appliquées : contrôle introuvable");
+    else {
+        const rx = new RegExp(html.match(/var I18N_NUM = \/(.*)\/g;/)[1], "g"), dic = ["EN", "SW"].map((l) => JSON.parse(html.match(new RegExp(`var I18N_${l} = (\\{.*\\});?\\r?\\n`))[1]).d), vu = new Set();
+        const trad = (x) => { x = x.trim(); if (vu.has(x) || !/[a-zà-ÿ]{3}/i.test(x) || /^(NF C|UTE C|XP C)/.test(x)) return; vu.add(x); let i = 0; const k = x.replace(rx, (z, p) => p + "{" + i++ + "}"); if (dic.some((d) => d[k] == null && d[x] == null)) ko(`Normes appliquées : texte non traduit « ${x} »`); };
+        const calc = (o, dv) => { const S = Object.assign(defaults(), o), R = compute(S); if (dv) dv(R); const N = nO(R, S); N.refs.forEach((x) => x.forEach(trad)); N.rows.forEach((x) => { trad(x.n); trad(x.r); trad(x.v); }); return N; };
+        const et = (N, k) => N.rows.find((x) => x.k === k).ok;
+        for (const marque of [...new Set(CAT.hyb.map((h) => h[1])), "Victron Energy"]) for (const mode of ["Autonome", "Hybride"]) for (const lps of ["Oui", "Non"]) for (const lpv of [5, 20]) for (const batdj of ["Non", "Oui"]) {
+            const N = calc({ marque, mode, lps, lpv, batdj });
+            if (N.guide !== (mode === "Hybride" ? "XP C 15-712-3" : "UTE C 15-712-2")) ko(`Normes appliquées : mauvais guide en mode ${mode}`);
+            for (const k of ["str", "cpv", "spd", "10m", "ibz", "bat", "ddr", "spa", "pe", "sec"]) if (et(N, k) !== true) ko(`Normes appliquées : fausse alerte « ${k} » (${marque}, ${mode}, paratonnerre ${lps}, ${lpv} m)`);
+        }
+        const z = (k) => (R) => { R.devis.find((d) => d.k === k).q = 0; };
+        for (const [k, o, dv] of [["uoc", { nsForce: 60 }], ["dudc", { dupv: 0.08, lpv: 200 }], ["duac", { duac: 0.08, lac: 300 }], ["spd", {}, z("spddc")], ["sec", {}, z("cofdc")], ["str", {}, z("gpv")], ["bat", {}, z("fbat")], ["ddr", {}, z("id")], ["spa", {}, z("spdac")], ["pe", {}, z("cterre")], ["ibz", {}, (R) => { R.cables[0].iz = R.cables[0].fuse - 1; }], ["cpv", {}, (R) => { R.cables[2].iz = 5; }]])
+            if (et(calc(o, dv), k) !== false) ko(`Normes appliquées : le défaut « ${k} » n'est pas signalé`);
+        if (et(calc({}), "irm") !== null || et(calc({}), "ra") !== null) ko("Normes appliquées : une valeur à vérifier sur place est annoncée conforme");
     }
 }
 
