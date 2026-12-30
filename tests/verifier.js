@@ -494,7 +494,7 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     {
         const vv = (html.match(/const V3D_V = (\[[\s\S]*?\n\]);/) || [])[1], V = vv ? vm.runInNewContext("(" + vv + ")") : [], x = X ? vm.runInNewContext("(" + X + ")") : {};
         for (const [re, f] of V) { if (!CAT.hyb.some((c) => new RegExp(re).test(c[0]))) ko(`Vue tournante : aucun modèle pour « ${re} » (V3D_V)`); if (!liste.has(f.b) || !fs.existsSync(path.join(__dirname, "..", f.b))) ko(`Vue tournante : photo « ${f.b} » absente ou non gardée hors connexion`); }
-        for (const k of ["deye_lp3_sg04", "deye_lp1_sg04", "dq_sg03", "deye_sg05lp1"]) if (!x[k] || !x[k].b || x[k].n) ko(`Vue tournante : « ${k} » doit montrer une photo du dessous, pas un dessin`);
+        for (const k of ["deye_lp3_sg04", "deye_lp1_sg04", "dq_sg03", "deye_sg05lp1", "gr_spf5", "gr_spf6", "gr_spe"]) if (!x[k] || !x[k].b || x[k].n) ko(`Vue tournante : « ${k} » doit montrer une photo du dessous, pas un dessin`);
         for (const c of CAT.hyb.filter((c) => /^Deye SUN-(5|6|8)K-SG04LP3|^Deye SUN-(3|6)K-SG04LP1/.test(c[0]))) { const v = V.find((l) => new RegExp(l[0]).test(c[0])); if (!v || v[1].n) ko(`Vue tournante : « ${c[0]} » ne montre pas de photo de ses bornes`); else if ((/un MPPT/.test(v[2]) && c[10] !== 1) || (/PV1 et une/.test(v[2]) && c[10] !== 2)) ko(`Vue tournante : légende des entrées PV fausse pour « ${c[0]} »`); }
     }
     const ou = (html.match(/const V3_OU = (\{.*\});/) || [])[1];
