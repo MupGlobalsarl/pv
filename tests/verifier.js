@@ -486,10 +486,10 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     const X = (html.match(/const V3D_X = (\{[\s\S]*?\n\});/) || [])[1], liste = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "img", "list.json"), "utf8")));
     if (!X) ko("Vue tournante : table V3D_X introuvable");
     for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) {
-        if (f.m && !CAT.hyb.some((c) => new RegExp(f.m).test(c[0]))) ko(`Vue tournante : aucun modèle du catalogue ne correspond à « ${f.m} » (${k})`);
-        if (Object.keys(f).some((s) => !/^[bRLmdgonhzc]$/.test(s))) ko(`Vue tournante : face inconnue pour « ${k} »`);
+        if (f.m && ![...CAT.hyb, ...CAT.bat].some((c) => new RegExp(f.m).test(c[0]))) ko(`Vue tournante : aucun modèle du catalogue ne correspond à « ${f.m} » (${k})`);
+        if (Object.keys(f).some((s) => !/^[bRLkmdgonhzc]$/.test(s))) ko(`Vue tournante : face inconnue pour « ${k} »`);
     }
-    for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) for (const p of Object.entries(f).filter(([s]) => /^[bRL]$/.test(s)).map(([, p]) => p)) if (!liste.has(p) || !fs.existsSync(path.join(__dirname, "..", p))) ko(`Vue tournante : vue « ${p} » (${k}) absente ou non gardée hors connexion`);
+    for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) for (const p of Object.entries(f).filter(([s]) => /^[bRLk]$/.test(s)).map(([, p]) => p)) if (!liste.has(p) || !fs.existsSync(path.join(__dirname, "..", p))) ko(`Vue tournante : vue « ${p} » (${k}) absente ou non gardée hors connexion`);
     // demande du propriétaire (30/12/2026) : de vraies photos du dessous pour les Deye, pas des dessins ; la légende suit le nombre de MPPT de la fiche
     {
         const vv = (html.match(/const V3D_V = (\[[\s\S]*?\n\]);/) || [])[1], V = vv ? vm.runInNewContext("(" + vv + ")") : [], x = X ? vm.runInNewContext("(" + X + ")") : {};
@@ -515,6 +515,10 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
         { const s = vm.runInNewContext("(" + html.match(/const V3D_V = (\[[\s\S]*?\n\]);/)[1] + ")").find((l) => /SNA PRO/.test(l[0])); if (!s || !s[1].L) ko("Vue tournante : vrai côté gauche Luxpower « SNA PRO » absent"); }
         if (!html.includes("^(vl_|lx_trip2$)")) ko("Vue tournante : interrupteur Luxpower « TriP2 » en double");
         for (const [k, s] of [["lx_gen3", "LR"], ["lx_genpro", "R"], ["lx_sna2", "L"], ["lx_snapro", "L"], ["lx_trip2", "L"]]) for (const c of s) if (!vx[k] || !vx[k][c]) ko(`Vue tournante : vrai côté ${c} Luxpower « ${k} » absent`);
+        /* bornes au dos : vraies photos, chargées, jamais remplacées par une couleur unie, jamais montrées pour un modèle non photographié */
+        for (const [k, s] of [["f26_fla48", "Rk"], ["f26_fla48200", "LRk"], ["f26_fla48300", "Lk"], ["f26_fla48300tg2", "LRk"], ["f26_fla48tg2", "LRk"], ["f26_flb48230", "LRk"]]) for (const c of s) if (!vx[k] || !vx[k][c]) ko(`Vue tournante : vraie face ${c} de la batterie Felicity « ${k} » absente`);
+        if (!html.includes("/^[bRLk]$/.test(k)") || !html.includes("if (!m.photo.k) m.tex.k = v3dFlat(e)") || !html.includes('.k ? "k" : v3dOu(ph)')) ko("Vue tournante : le vrai dos des batteries n'est plus montré");
+        for (const [k, n] of [["f26_fla48", "FLA48250 "], ["f26_fla48tg2", "FLA48500TG2 "], ["f26_flb48230", "FLB48230WG1 "]]) if (vx[k] && new RegExp(vx[k].m || "").test("Felicity " + n)) ko(`Vue tournante : photos d'un autre modèle montrées pour « ${n}»`);
         for (const k of Object.keys(vx).filter((k) => /^vs\d/.test(k))) if (!HV[k] || !BH[vx[k].b]) ko(`Vue tournante : face ou bornes HD du régulateur « ${k} » absentes`);
         for (const [n, f] of Object.entries(BH)) { const p = path.join(__dirname, "..", f); if (!hd.includes(f) || !fs.existsSync(p)) { ko(`Vue tournante : bornes HD « ${f} » absentes ou effacées à chaque mise à jour`); continue; } const b = fs.readFileSync(p); if (!Object.values(vx).some((x) => x.b === n)) ko(`Vue tournante : bornes HD « ${f} » jamais montrées`); if (b.toString("latin1", 12, 16) !== "VP8 " || (b.readUInt16LE(26) & 16383) !== 2048 || (b.readUInt16LE(28) & 16383) !== 1024) ko(`Vue tournante : bornes HD « ${f} » : taille incorrecte`); }
         for (const [k, f] of Object.entries(HV)) {
