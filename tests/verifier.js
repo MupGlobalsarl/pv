@@ -490,6 +490,13 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
         if (Object.keys(f).some((s) => !/^[bRLmdgonh]$/.test(s))) ko(`Vue tournante : face inconnue pour « ${k} »`);
     }
     for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) for (const p of Object.entries(f).filter(([s]) => /^[bRL]$/.test(s)).map(([, p]) => p)) if (!liste.has(p) || !fs.existsSync(path.join(__dirname, "..", p))) ko(`Vue tournante : vue « ${p} » (${k}) absente ou non gardée hors connexion`);
+    // demande du propriétaire (30/12/2026) : de vraies photos du dessous pour les Deye, pas des dessins ; la légende suit le nombre de MPPT de la fiche
+    {
+        const vv = (html.match(/const V3D_V = (\[[\s\S]*?\n\]);/) || [])[1], V = vv ? vm.runInNewContext("(" + vv + ")") : [], x = X ? vm.runInNewContext("(" + X + ")") : {};
+        for (const [re, f] of V) { if (!CAT.hyb.some((c) => new RegExp(re).test(c[0]))) ko(`Vue tournante : aucun modèle pour « ${re} » (V3D_V)`); if (!liste.has(f.b) || !fs.existsSync(path.join(__dirname, "..", f.b))) ko(`Vue tournante : photo « ${f.b} » absente ou non gardée hors connexion`); }
+        for (const k of ["deye_lp3_sg04", "deye_lp1_sg04", "dq_sg03", "deye_sg05lp1"]) if (!x[k] || !x[k].b || x[k].n) ko(`Vue tournante : « ${k} » doit montrer une photo du dessous, pas un dessin`);
+        for (const c of CAT.hyb.filter((c) => /^Deye SUN-(5|6|8)K-SG04LP3|^Deye SUN-(3|6)K-SG04LP1/.test(c[0]))) { const v = V.find((l) => new RegExp(l[0]).test(c[0])); if (!v || v[1].n) ko(`Vue tournante : « ${c[0]} » ne montre pas de photo de ses bornes`); else if ((/un MPPT/.test(v[2]) && c[10] !== 1) || (/PV1 et une/.test(v[2]) && c[10] !== 2)) ko(`Vue tournante : légende des entrées PV fausse pour « ${c[0]} »`); }
+    }
     const ou = (html.match(/const V3_OU = (\{.*\});/) || [])[1];
     if (!ou) ko("Vue tournante : face des bornes des batteries introuvable (V3_OU)");
     else for (const [f, re] of Object.entries(vm.runInNewContext("(" + ou + ")"))) for (const k of im) if (re.test(k)) { const q = (Q || {})[k]; if ((f === "t" && !(q && q.t)) || (/^[LR]$/.test(f) && !(q && q.s && q.s[0] === f))) ko(`Vue tournante : le bouton « Bornes » de « ${k} » mène à une face sans photo`); }
