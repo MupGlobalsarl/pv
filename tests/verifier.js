@@ -652,6 +652,25 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     if (!html.includes('back("Visuel du projet") + msCard()')) ko("Maison : la carte a disparu du visuel du projet");
 }
 
+// ---------- 5 terdecies D. protections, câbles et accessoires (30/12/2026) : chaque article tourne, photo jamais déformée, rien de téléchargé d'avance
+{
+    const o = (n) => { const i = html.indexOf(`const ${n} = `) + n.length + 9; return vm.runInNewContext("(" + html.slice(i, html.indexOf("\n};", i) + 2) + ")"); }, TR = o("AC_TR"), HD = o("AC_HD"), bl = html.slice(html.indexOf("function accAll()"), html.indexOf("function accUse("));
+    const hd = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, "../img/hd.json"), "utf8"))), liste = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, "../img/list.json"), "utf8")));
+    const K = new Set([...bl.matchAll(/img\/ac_([a-z0-9]+)\./g)].map((m) => m[1]).concat(["cerbo", "touch", "shunt"]));
+    if (K.size < 41) ko("Accessoires : articles introuvables");
+    const dim = (f) => { const b = fs.readFileSync(path.join(__dirname, "..", f)), t = b.toString("latin1", 12, 16); return t === "VP8 " ? [b.readUInt16LE(26) & 16383, b.readUInt16LE(28) & 16383] : t === "VP8X" ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : [0, 0]; };
+    for (const k of K) {
+        if (!TR[k] || TR[k].m !== "g" || !new RegExp(`\\n    ${k}\\(o\\) \\{`).test(html)) { ko(`Accessoires : « ${k} » ne tourne pas (ACF)`); continue; }
+        for (const f of [TR[k].s, ...(HD[k] || []).map((x) => x[0])]) { if (!hd.has(f) || !fs.existsSync(path.join(__dirname, "..", f))) ko(`Accessoires : fichier absent ou effacé à chaque mise à jour « ${f} »`); if (liste.has(f)) ko(`Accessoires : « ${f} » serait téléchargé d'avance chez tous les clients`); }
+        if (!HD[k] || !HD[k].length) ko(`Accessoires : « ${k} » n'a pas de photo`);
+        for (const [f, w, h] of HD[k] || []) { const d = dim(f); if (d[0] !== w || d[1] !== h) ko(`Accessoires : « ${f} » serait déformée`); }
+        const corps = html.slice(html.indexOf(`\n    ${k}(o) {`, html.indexOf("const ACF = ")), html.indexOf("\n", html.indexOf(`\n    ${k}(o) {`, html.indexOf("const ACF = ")) + 2));
+        if (TR[k].v && !Object.keys(TR[k].R).length) ko(`Accessoires : « ${k} » annonce une vraie photo sans texture`);
+        if (!corps) ko(`Accessoires : forme « ${k} » vide`);
+    }
+    if ((html.match(/data-actour="\$\{esc\(a\.n\)\}"/g) || []).length < 3) ko("Accessoires : bouton « Tourner » absent du catalogue ou de la fiche");
+}
+
 // ---------- 5 terdecies C. photo HD et fiche technique de chaque appareil : fichier présent, proportions exactes, textes traduits
 {
     const o = (n, f) => vm.runInNewContext("var o = " + html.slice(html.indexOf(`const ${n} = `) + n.length + 9, html.indexOf(f)).replace(/;\s*$/, "") + ";o"), HD = o("AP_HD", "const AP_FT = "), FT = o("AP_FT", "const AP_SRC = "), IM = o("AP_IMG", "const AP_RULES = ");
