@@ -586,6 +586,35 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     for (const [k, L] of Object.entries(ATT)) for (const n of L) if (qui(n) !== k) ko(`Appareils : « ${n} » montre « ${qui(n) || "aucune photo"} » au lieu de « ${k || "aucune photo"} »`);
 }
 
+// ---------- 5 terdecies C. maison du client (30/12/2026) : aucun panneau perdu ni débordant, légende honnête, rien de repris de l'ancien client
+{
+    const a = html.indexOf("/*MAISON*/"), bl = html.slice(a, html.indexOf("</script>", a)), cx = { S: {}, R: {}, console };
+    if (a < 0) ko("Maison : bloc introuvable");
+    else {
+        vm.createContext(cx);
+        const cut = bl.slice(bl.indexOf("const MS_F ="), bl.indexOf("/* photo → pixels, sans détourage"));
+        vm.runInContext('const tmIdeal = () => ({ az: 0, tilt: 12 }), tmDev = (a, i) => Math.round(Math.abs(((a - i + 540) % 360) - 180)), panSpec = () => ({ L: 2.28, W: 1.13 });' + cut + bl.slice(bl.indexOf("function msRatio("), bl.indexOf("const msFaible =")) + bl.slice(bl.indexOf("function msSurf("), bl.indexOf("async function msPoser(")) + ";globalThis.M = { msOf, msScene, msGrille, msSurf, msTient, msAutoPan, msRatio, msAsm };", cx);
+        for (const toit of ["2", "2p", "4", "1", "0"]) for (const [L, l] of [[3, 3], [8, 6], [12, 9], [30, 14]]) for (const N of [1, 7, 20, 96]) for (const pan of ["", "f", "R", "k", "L"]) for (const n2 of [0, 4]) {
+            Object.assign(cx.S, { tilt: 12, maison: { toit, L, l, pan, fo: 135 } }); Object.assign(cx.R, { NMOD: N, NS: 2, NSTR2: n2 && N > 6 ? 2 : 0 });
+            const sc = cx.M.msScene(cx.M.msOf()), t = sc.pose.reduce((s, p) => s + p.n, 0) + sc.sol;
+            if (t !== N || sc.sol < 0) ko(`Maison : ${t} panneaux dessinés au lieu de ${N} (toit ${toit}, ${L} × ${l} m)`);
+        }
+        for (const ins of [0, 0.94]) for (const [w, u] of [[13, 5.3], [9, 4], [3, 2]]) for (const [x, v, pw, ph] of cx.M.msGrille(40, w, u, ins, 2.28, 1.13).r) if (v < 0.29 || v + ph > u - 0.29 || Math.max(-x, x + pw) > w / 2 - 0.29 - ins * (v + ph) + 0.02) ko("Maison : un panneau dépasse du toit");
+        // pose au doigt : ni chevauchement ni panneau perdu, même si le toit a rétréci depuis
+        Object.assign(cx.R, { NMOD: 5, NS: 2, NSTR2: 0 });
+        for (const toit of ["2", "4", "0"]) { cx.S.maison = { toit, L: 12, l: 9, pl: { f: [[0, 0.5, 0], [0.5, 0.6, 0], [90, 1, 0], [-1.2, 0.5, 0]] } }; const o = cx.M.msOf(), sc = cx.M.msScene(o); if (!sc.man || sc.pose.length !== 1 || sc.pose[0].n !== 2 || sc.sol !== 3) ko(`Maison : pose au doigt incorrecte (toit ${toit})`); const f = cx.M.msSurf(o, "f"), l = cx.M.msAutoPan(f, 6); if (!l.length || !l.every((m, i) => cx.M.msTient(f, l, m, i))) ko(`Maison : remplissage automatique qui déborde (toit ${toit})`); }
+        // proportions du mur retrouvées sur une photo de biais, et dimension mesurée jamais remplacée
+        for (const an of [0, 0.35, -0.5]) { const q = [[-6, 2], [6, 2], [6, -1.4], [-6, -1.4]].flatMap(([x, y]) => { const Z = 14 + x * Math.sin(an), f = 0.75; return [0.5 + f * x * Math.cos(an) / Z, 0.5 - f * y / Z * 4 / 3]; }), v = cx.M.msRatio(q, 4 / 3); if (Math.abs(v - 12 / 3.4) > 0.12) ko(`Maison : proportions fausses sur une photo de biais (${v.toFixed(2)})`); const P = { q, r: 4 / 3, ok: 1, pig: 0 }, a = cx.M.msAsm({ ph: { f: P }, L: 14, m: { L: 1 } }); if (a.L !== 14 || Math.abs(a.h - 14 * 3.4 / 12 - 0.5 * Math.tan(20 * Math.PI / 180) - 0.1) > 0.2) ko("Maison : la longueur mesurée doit fixer les autres dimensions"); }
+        { const q = [0.2, 0.4, 0.8, 0.4, 0.8, 0.7, 0.2, 0.7], a = cx.M.msAsm({ ph: { R: { q, r: 1.33, ok: 0.9, pig: 0.36 } } }); if (a.toit !== "2" || a.p !== 20) ko("Maison : pignon photographié sur le côté non reconnu"); }
+        cx.S.maison = { L: "<b>", toit: "x", ph: { f: { s: 'x" onerror="alert(1)', q: [0, 0, 0, 0, 0, 0, 0, 0] } } };
+        const o = cx.M.msOf(); if (o.L !== 12 || o.toit !== "2" || o.ph.f) ko("Maison : un fichier projet abîmé doit reprendre les valeurs par défaut");
+    }
+    if (!html.includes('"façade dessinée, pas une photo"') || !html.includes('"toit dessiné, pas une photo"')) ko("Maison : une façade sans photo doit être signalée");
+    if (!html.includes("data-mslot") || !html.includes("vérifier les coins")) ko("Maison : l'ajout de toutes les photos ou l'alerte « vérifier les coins » a disparu");
+    if (!html.includes("delete st.maison;")) ko("Maison : un nouveau projet reprend la maison de l'ancien client");
+    if (!html.includes('back("Visuel du projet") + msCard()')) ko("Maison : la carte a disparu du visuel du projet");
+}
+
 // ---------- 5 quaterdecies. chaque bloc de code se lit sans erreur, et aucun nom n'est déclaré deux fois (l'écran resterait incomplet)
 {
     const blocs = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]), vus = new Set();
