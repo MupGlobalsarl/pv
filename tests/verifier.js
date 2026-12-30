@@ -487,17 +487,45 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     if (!X) ko("Vue tournante : table V3D_X introuvable");
     for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) {
         if (f.m && !CAT.hyb.some((c) => new RegExp(f.m).test(c[0]))) ko(`Vue tournante : aucun modèle du catalogue ne correspond à « ${f.m} » (${k})`);
-        if (Object.keys(f).some((s) => !/^[bRLmdgonh]$/.test(s))) ko(`Vue tournante : face inconnue pour « ${k} »`);
+        if (Object.keys(f).some((s) => !/^[bRLmdgonhz]$/.test(s))) ko(`Vue tournante : face inconnue pour « ${k} »`);
     }
     for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) for (const p of Object.entries(f).filter(([s]) => /^[bRL]$/.test(s)).map(([, p]) => p)) if (!liste.has(p) || !fs.existsSync(path.join(__dirname, "..", p))) ko(`Vue tournante : vue « ${p} » (${k}) absente ou non gardée hors connexion`);
     // demande du propriétaire (30/12/2026) : de vraies photos du dessous pour les Deye, pas des dessins ; la légende suit le nombre de MPPT de la fiche
     {
         const vv = (html.match(/const V3D_V = (\[[\s\S]*?\n\]);/) || [])[1], V = vv ? vm.runInNewContext("(" + vv + ")") : [], x = X ? vm.runInNewContext("(" + X + ")") : {};
         for (const [re, f] of V) { if (!CAT.hyb.some((c) => new RegExp(re).test(c[0]))) ko(`Vue tournante : aucun modèle pour « ${re} » (V3D_V)`); if (!liste.has(f.b) || !fs.existsSync(path.join(__dirname, "..", f.b))) ko(`Vue tournante : photo « ${f.b} » absente ou non gardée hors connexion`); }
-        for (const k of ["deye_lp3_sg04", "deye_lp1_sg04", "dq_sg03", "deye_sg05lp1", "gr_spf5", "gr_spf6", "gr_spe", "lx_sna", "lx_snapro"]) if (!x[k] || !x[k].b || x[k].n) ko(`Vue tournante : « ${k} » doit montrer une photo du dessous, pas un dessin`);
+        for (const k of ["deye_lp3_sg04", "deye_lp1_sg04", "dq_sg03", "deye_sg05lp1", "gr_spf5", "gr_spf6", "gr_spe", "lx_sna", "lx_snapro", "so_eh1p", "so_eh3p"]) if (!x[k] || !x[k].b || x[k].n) ko(`Vue tournante : « ${k} » doit montrer une photo du dessous, pas un dessin`);
         for (const c of CAT.hyb.filter((c) => /^Deye SUN-(5|6|8)K-SG04LP3|^Deye SUN-(3|6)K-SG04LP1/.test(c[0]))) { const v = V.find((l) => new RegExp(l[0]).test(c[0])); if (!v || v[1].n) ko(`Vue tournante : « ${c[0]} » ne montre pas de photo de ses bornes`); else if ((/un MPPT/.test(v[2]) && c[10] !== 1) || (/PV1 et une/.test(v[2]) && c[10] !== 2)) ko(`Vue tournante : légende des entrées PV fausse pour « ${c[0]} »`); }
     }
     const ou = (html.match(/const V3_OU = (\{.*\});/) || [])[1];
+    {
+        const HV = vm.runInNewContext("(" + ((html.match(/const V3D_HD = (\{.*\});/) || [])[1] || "{}") + ")"), hd = JSON.parse(fs.readFileSync(path.join(__dirname, "../img/hd.json"), "utf8"));
+        const dim = (f) => { const b = fs.readFileSync(path.join(__dirname, "..", f)); return b.toString("latin1", 12, 16) === "VP8X" ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : null; };
+        if (!Object.keys(HV).length || !/im\.src = nh \|\| ph\.src/.test(html)) ko("Vue tournante : les photos HD ne sont plus utilisées");
+        for (const [k, f] of Object.entries(HV)) {
+            const n = (html.match(new RegExp(`"${k}": "(img/[^"]+)"`)) || [])[1];
+            if (!hd.includes(f) || !fs.existsSync(path.join(__dirname, "..", f))) { ko(`Vue tournante : photo HD de « ${k} » absente ou effacée à chaque mise à jour`); continue; }
+            const A = dim(f), B = n && dim(n); if (!A || Math.max(...A) < 1100) ko(`Vue tournante : photo HD de « ${k} » trop petite`);
+            if (A && B && Math.abs(A[0] / A[1] - B[0] / B[1]) > 0.004) ko(`Vue tournante : photo HD de « ${k} » déformée ou cadrée autrement`);
+        }
+    }
+    /* bug du 30/12/2026 : l'interrupteur disparaissait de profil et flottait à côté du boîtier */
+    {
+        const P = html.slice(html.indexOf("function v3dPieces("), html.indexOf("/* construit les faces à partir de la photo */"));
+        if (!html.includes("function v3dPieces(") || /l\.k === "x"[^;]{0,60}Math\.abs\(c\)[^;]*\) continue/.test(html)) ko("Vue tournante : une pièce de côté (interrupteur, patte, poignée) disparaît pendant la rotation");
+        else {
+            const res = vm.runInNewContext(P + `;(() => { const N = 512, D = new Uint8ClampedArray(N * N * 4), bx = [-0.3, -0.4, 1.3, 1.25], X = { width: N, height: N, data: D }, su = N / 1.6, sv = N / 1.65;
+                const pose = (u0, u1, v0, v1) => { for (let y = Math.round((v0 + 0.4) * sv); y < (v1 + 0.4) * sv; y++) for (let x = Math.round((u0 + 0.3) * su); x < (u1 + 0.3) * su; x++) D[(y * N + x) * 4 + 3] = 255; };
+                pose(-0.08, -0.015, 0.5, 0.58); pose(1.015, 1.09, 0.1, 0.2); pose(0.2, 0.4, 1.0, 1.02);
+                const m = { bx }, O = v3dPieces(X, bx, 0.03, 0.015);
+                return O.map((p) => { const V = v3dVolume(m, p, 0.6, 1, 0.35, 0.3, 0.5), g = (k) => V.filter((_, i) => i % 8 === k); return { f: p.f, x: [Math.min(...g(0)), Math.max(...g(0))], z: Math.max(...g(2)) - Math.min(...g(2)) }; }); })()`, {});
+            const g = res.find((p) => p.f === "L"), d = res.find((p) => p.f === "R");
+            const q = vm.runInNewContext(P + ';v3dLibre({ bx: [-0.3, -0.4, 1.3, 1.25], pcs: [{ f: "R", c: 357, d: 386 }] }, "R", [0.08, 0.4, 0.92, 0.95])', {});
+            if (!(q[3] < 0.75 || q[1] > 0.85)) ko("Vue tournante : la plaque technique est cachée par une patte ou une poignée");
+            if (res.length !== 2 || !g || !d) ko("Vue tournante : interrupteur ou patte de côté mal reconnu, ou trace d'ombre prise pour une pièce");
+            else { if (g.x[1] < -0.3 || d.x[0] > 0.3) ko("Vue tournante : pièce de côté qui flotte, détachée du boîtier"); if (!(g.z > 0.03 && d.z > 0.03)) ko("Vue tournante : pièce de côté sans épaisseur, invisible de profil"); }
+        }
+    }
     if (!ou) ko("Vue tournante : face des bornes des batteries introuvable (V3_OU)");
     else for (const [f, re] of Object.entries(vm.runInNewContext("(" + ou + ")"))) for (const k of im) if (re.test(k)) { const q = (Q || {})[k]; if ((f === "t" && !(q && q.t)) || (/^[LR]$/.test(f) && !(q && q.s && q.s[0] === f))) ko(`Vue tournante : le bouton « Bornes » de « ${k} » mène à une face sans photo`); }
     for (const p of liste) if (!fs.existsSync(path.join(__dirname, "..", p))) ko(`Photo « ${p} » absente du dossier img/`);
