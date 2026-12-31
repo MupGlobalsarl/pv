@@ -487,7 +487,7 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     if (!X) ko("Vue tournante : table V3D_X introuvable");
     for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) {
         if (f.m && ![...CAT.hyb, ...CAT.bat].some((c) => new RegExp(f.m).test(c[0]))) ko(`Vue tournante : aucun modèle du catalogue ne correspond à « ${f.m} » (${k})`);
-        if (Object.keys(f).some((s) => !/^[bRLktpmdgonhzcsq]$/.test(s))) ko(`Vue tournante : face inconnue pour « ${k} »`);
+        if (Object.keys(f).some((s) => !/^[bRLktpmdgonhzcsqer]$/.test(s))) ko(`Vue tournante : face inconnue pour « ${k} »`);
     }
     for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) for (const p of Object.entries(f).filter(([s]) => /^[bRLkt]$/.test(s)).map(([, p]) => p)) if (!liste.has(p) || !fs.existsSync(path.join(__dirname, "..", p))) ko(`Vue tournante : vue « ${p} » (${k}) absente ou non gardée hors connexion`);
     // demande du propriétaire (30/12/2026) : de vraies photos du dessous pour les Deye, pas des dessins ; la légende suit le nombre de MPPT de la fiche
@@ -531,6 +531,9 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
         /* chaque batterie Felicity montre sa propre photo, jamais celle d'une autre puissance */
         for (const x of ['/Felicity FLA48500TG2/i, "f26_fla48500tg2"', '/Felicity FLB48230/i, "f26_flb48230w"', '/Felicity FLA12100 /i, "f26_fla12100"']) if (!html.includes(x)) ko(`Photo propre absente : ${x}`);
         if (!/const V3_OU = \{ t: [^,]*f26_fla12100/.test(html)) ko("Vue tournante : les bornes du dessus de la FLA12100 ne sont plus montrées");
+        /* Pylontech : bornes à droite sur la Pelio et la Force L1 ; l'image de la notice Force L2 (D− sur la borne orange) se contredit et ne doit jamais être montrée */
+        for (const k of ["py_pelio", "pl_l1"]) { const x = vx[k] || {}; if (!x.R || !x.r || !x.e) ko(`Vue tournante : vraies bornes Pylontech absentes pour « ${k} »`); if (!new RegExp(`R: [^,}]*[(|]${k}[|)]`).test(ou)) ko(`Vue tournante : bouton « Bornes (côté droit) » absent pour « ${k} »`); }
+        if ((vx.pl_l2 || {}).R || (vx.pl_l2 || {}).L) ko("Vue tournante : panneau Force L2 montré alors que la notice se contredit sur la polarité");
         /* Felicity : vues officielles ; un dos sans bornes n'est jamais annoncé « Bornes (au dos) » ; celles de l'IVEM5048 ne sont pas montrées sur l'IVEM3024, plus petit */
         for (const [k, s] of [["f26_ivbm", "bLRk"], ["f26_trex3", "LRk"], ["f26_trex", "LR"], ["f26_ivem5048", "LRk"], ["f26_ivem8048", "k"], ["f26_ivgmlp3", "k"]]) for (const c of s) if (!vx[k] || !vx[k][c]) ko(`Vue tournante : vraie face ${c} de l'onduleur Felicity « ${k} » absente`);
         if ((vx.f26_ivbm || {}).n) ko("Vue tournante : le Felicity IVBM montre un dessin au lieu de ses vraies bornes");
@@ -574,7 +577,7 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
         }
     }
     if (!ou) ko("Vue tournante : face des bornes des batteries introuvable (V3_OU)");
-    else for (const [f, re] of Object.entries(vm.runInNewContext("(" + ou + ")"))) for (const k of im) if (re.test(k)) { const q = (Q || {})[k]; if ((f === "t" && !(q && q.t) && !new RegExp(`\n    ${k}: \\{[^\n]*"t": "img/`).test(html)) || (/^[LR]$/.test(f) && !(q && q.s && q.s[0] === f))) ko(`Vue tournante : le bouton « Bornes » de « ${k} » mène à une face sans photo`); }
+    else for (const [f, re] of Object.entries(vm.runInNewContext("(" + ou + ")"))) for (const k of im) if (re.test(k)) { const q = (Q || {})[k]; if ((f === "t" && !(q && q.t) && !new RegExp(`\n    ${k}: \\{[^\n]*"t": "img/`).test(html)) || (/^[LR]$/.test(f) && !(q && q.s && q.s[0] === f) && !new RegExp(`\n    ${k}: \\{[^\n]*"${f}": "img/`).test(html))) ko(`Vue tournante : le bouton « Bornes » de « ${k} » mène à une face sans photo`); }
     for (const p of liste) if (!fs.existsSync(path.join(__dirname, "..", p))) ko(`Photo « ${p} » absente du dossier img/`);
     for (const m of html.matchAll(/"(img\/[a-z0-9_]+\.[0-9a-f]{8}\.webp)"/g)) if (!fs.existsSync(path.join(__dirname, "..", m[1]))) ko(`Photo « ${m[1]} » utilisée mais absente`);
     if (!html.includes("${v3dSpecs(F, ref)}") || !html.includes('f = m.plq = pv ? "k" : V3_OU.R.test(key) ? "L" : "R"')) ko("Vue tournante : la fiche technique doit rester visible pendant la rotation et sur le côté droit de l'appareil");
