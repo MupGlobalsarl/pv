@@ -487,7 +487,7 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     if (!X) ko("Vue tournante : table V3D_X introuvable");
     for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) {
         if (f.m && ![...CAT.hyb, ...CAT.bat].some((c) => new RegExp(f.m).test(c[0]))) ko(`Vue tournante : aucun modèle du catalogue ne correspond à « ${f.m} » (${k})`);
-        if (Object.keys(f).some((s) => !/^[bRLktpmdgonhzcs]$/.test(s))) ko(`Vue tournante : face inconnue pour « ${k} »`);
+        if (Object.keys(f).some((s) => !/^[bRLktpmdgonhzcsq]$/.test(s))) ko(`Vue tournante : face inconnue pour « ${k} »`);
     }
     for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) for (const p of Object.entries(f).filter(([s]) => /^[bRLkt]$/.test(s)).map(([, p]) => p)) if (!liste.has(p) || !fs.existsSync(path.join(__dirname, "..", p))) ko(`Vue tournante : vue « ${p} » (${k}) absente ou non gardée hors connexion`);
     // demande du propriétaire (30/12/2026) : de vraies photos du dessous pour les Deye, pas des dessins ; la légende suit le nombre de MPPT de la fiche
@@ -517,7 +517,7 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
         for (const [k, s] of [["lx_gen3", "LR"], ["lx_genpro", "R"], ["lx_sna2", "L"], ["lx_snapro", "L"], ["lx_trip2", "L"]]) for (const c of s) if (!vx[k] || !vx[k][c]) ko(`Vue tournante : vrai côté ${c} Luxpower « ${k} » absent`);
         /* bornes au dos : vraies photos, chargées, jamais remplacées par une couleur unie, jamais montrées pour un modèle non photographié */
         for (const [k, s] of [["f26_fla48", "Rk"], ["f26_fla48200", "LRk"], ["f26_fla48300", "Lk"], ["f26_fla48300tg2", "LRk"], ["f26_fla48tg2", "LRk"], ["f26_flb48230", "LRk"], ["f26_fls2", "LRk"], ["f26_fla48500tg2", "LRk"], ["f26_fla48314", "LRk"], ["f26_flb48230w", "LR"], ["f26_fla12100", "Lk"]]) for (const c of s) if (!vx[k] || !vx[k][c]) ko(`Vue tournante : vraie face ${c} de la batterie Felicity « ${k} » absente`);
-        if (!html.includes("/^[bRLkt]$/.test(k)") || !html.includes("if (!m.photo.k) m.tex.k = v3dFlat(e)") || !html.includes('xd.k && !xd.b ? "k" : v3dOu(ph)')) ko("Vue tournante : le vrai dos des batteries n'est plus montré");
+        if (!html.includes("/^[bRLkt]$/.test(k)") || !html.includes("if (!m.photo.k) m.tex.k = v3dFlat(e)") || !html.includes('xd.k && !xd.b && !xd.q ? "k" : v3dOu(ph)')) ko("Vue tournante : le vrai dos des batteries n'est plus montré");
         for (const [k, n] of [["f26_fla48", "FLA48250 "], ["f26_fla48tg2", "FLA48500TG2 "]]) if (vx[k] && new RegExp(vx[k].m || "").test("Felicity " + n)) ko(`Vue tournante : photos d'un autre modèle montrées pour « ${n}»`);
         /* Risen Barq : valeurs des fiches officielles, façade HD, vrai côté gauche, jamais mis en parallèle ; bornes jamais empruntées à une autre marque */
         for (const [n, v] of [["STH6EA", "12400,6500,500,60,450,1,27,120"], ["STH8EA", "16000,8000,500,60,450,2,18,140"], ["STH10EA", "20000,10000,500,60,450,2,18,150"], ["STH12EA", "24000,11000,500,60,450,2,18,160"]]) { const h = CAT.hyb.find((c) => c[0] === "Risen " + n); if (!h || h.slice(5, 13).join() !== v) ko(`Risen ${n} : valeurs différentes de la fiche officielle`); }
@@ -531,6 +531,11 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
         /* chaque batterie Felicity montre sa propre photo, jamais celle d'une autre puissance */
         for (const x of ['/Felicity FLA48500TG2/i, "f26_fla48500tg2"', '/Felicity FLB48230/i, "f26_flb48230w"', '/Felicity FLA12100 /i, "f26_fla12100"']) if (!html.includes(x)) ko(`Photo propre absente : ${x}`);
         if (!/const V3_OU = \{ t: [^,]*f26_fla12100/.test(html)) ko("Vue tournante : les bornes du dessus de la FLA12100 ne sont plus montrées");
+        /* Felicity : vues officielles ; un dos sans bornes n'est jamais annoncé « Bornes (au dos) » ; celles de l'IVEM5048 ne sont pas montrées sur l'IVEM3024, plus petit */
+        for (const [k, s] of [["f26_ivbm", "bLRk"], ["f26_trex3", "LRk"], ["f26_trex", "LR"], ["f26_ivem5048", "LRk"], ["f26_ivem8048", "k"], ["f26_ivgmlp3", "k"]]) for (const c of s) if (!vx[k] || !vx[k][c]) ko(`Vue tournante : vraie face ${c} de l'onduleur Felicity « ${k} » absente`);
+        if ((vx.f26_ivbm || {}).n) ko("Vue tournante : le Felicity IVBM montre un dessin au lieu de ses vraies bornes");
+        for (const k of ["f26_ivem5048", "f26_ivem8048"]) if (!(vx[k] || {}).q) ko(`Vue tournante : « Bornes (au dos) » annoncé à tort pour « ${k} »`);
+        if (!(vx.f26_ivem5048 || {}).m || new RegExp(vx.f26_ivem5048.m).test("Felicity IVEM3024")) ko("Vue tournante : les vues de l'IVEM5048 sont montrées sur l'IVEM3024");
         /* Solis : vrais côtés et dos ; les L-PLUS de 3 à 6 kW, sans ventilateur, n'ont pas ceux des 8 à 10 kW */
         for (const k of ["so_eh1pk", "so_eh3p", "so_eh1p"]) if (!(vx[k] || {}).L || !(vx[k] || {}).k) ko(`Vue tournante : vrai côté ou vrai dos absent pour « ${k} »`);
         for (const [t, n] of [["EH1P(9|10)K-L-PLUS", 1], ["EH3P(8|10|12)K02", 1], ["EH1P(3|3\\\\.6|4\\\\.6|5|6)K-L-PLUS", 0]]) { const x = html.split("\n").find((q) => q.includes(`["^Solis S6-${t}"`)) || ""; if (!x || /_L[.]/.test(x) !== !!n) ko(`Vue tournante : vues du mauvais modèle Solis (${t})`); }
