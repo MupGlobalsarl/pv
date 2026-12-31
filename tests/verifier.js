@@ -527,6 +527,8 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
         /* chaque batterie Felicity montre sa propre photo, jamais celle d'une autre puissance */
         for (const x of ['/Felicity FLA48500TG2/i, "f26_fla48500tg2"', '/Felicity FLB48230/i, "f26_flb48230w"', '/Felicity FLA12100 /i, "f26_fla12100"']) if (!html.includes(x)) ko(`Photo propre absente : ${x}`);
         if (!/const V3_OU = \{ t: [^,]*f26_fla12100/.test(html)) ko("Vue tournante : les bornes du dessus de la FLA12100 ne sont plus montrées");
+        /* Must PRO II 6 kW et ECO : vraies images redressées ; le PRO II 4 kW a un autre dessous */
+        { const x = vx.mu_pro2 || {}, y = vx.mu_ecof || {}; if (!x.b || !x.L || !x.R || !x.m || new RegExp(x.m).test("Must PV18-4024 PRO II")) ko("Vue tournante : vues du Must PRO II 6 kW absentes ou montrées sur le 4 kW"); if (!y.b || !y.L || y.n || !y.m || new RegExp(y.m).test("Must PV18-6248 ECO")) ko("Vue tournante : vraies vues absentes pour les Must ECO, ou montrées sur le 6248"); }
         /* Deye 8K-SG01LP1 : vraies images ; le bouton « Bornes » reste dessous même quand le dos est connu */
         { const x = vx.deye_lp1_sg01 || {}; if (!x.b || !x.L || !x.k || x.n) ko("Vue tournante : vraies vues absentes pour le Deye SUN-8K-SG01LP1"); if ((vx.deye_lp1_sg02 || {}).b === x.b) ko("Vue tournante : le Deye 10K-SG02LP1 montre les bornes du 8K-SG01LP1"); }
         /* bornes sur le dessus : vraie face, bon bouton, et pièces du dessus effacées quand on la regarde */
