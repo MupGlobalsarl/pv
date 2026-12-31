@@ -519,6 +519,11 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
         for (const [k, s] of [["f26_fla48", "Rk"], ["f26_fla48200", "LRk"], ["f26_fla48300", "Lk"], ["f26_fla48300tg2", "LRk"], ["f26_fla48tg2", "LRk"], ["f26_flb48230", "LRk"]]) for (const c of s) if (!vx[k] || !vx[k][c]) ko(`Vue tournante : vraie face ${c} de la batterie Felicity « ${k} » absente`);
         if (!html.includes("/^[bRLk]$/.test(k)") || !html.includes("if (!m.photo.k) m.tex.k = v3dFlat(e)") || !html.includes('.k ? "k" : v3dOu(ph)')) ko("Vue tournante : le vrai dos des batteries n'est plus montré");
         for (const [k, n] of [["f26_fla48", "FLA48250 "], ["f26_fla48tg2", "FLA48500TG2 "], ["f26_flb48230", "FLB48230WG1 "]]) if (vx[k] && new RegExp(vx[k].m || "").test("Felicity " + n)) ko(`Vue tournante : photos d'un autre modèle montrées pour « ${n}»`);
+        /* Felicity 16 kW : fiche officielle IVGM16KLP1G1, anciens projets repris, vraies bornes et vrais côtés */
+        const f16 = CAT.hyb.find((c) => c[0] === "Felicity IVGM16KLP1G1");
+        if (!f16 || f16.slice(5, 13).join() !== "25600,20800,500,150,425,3,26,290") ko("Felicity IVGM16KLP1G1 : valeurs différentes de la fiche officielle");
+        if (CAT.hyb.some((c) => c[0] === "Felicity IVGM16048") || !html.includes('HYB_ALIAS = { "Felicity IVGM16048": "Felicity IVGM16KLP1G1" }')) ko("Felicity IVGM16048 : les anciens projets ne sont plus repris");
+        for (const c of "bLR") if (!vx.fe_16 || !vx.fe_16[c]) ko(`Vue tournante : vraie face ${c} du Felicity IVGM16KLP1G1 absente`);
         for (const k of Object.keys(vx).filter((k) => /^vs\d/.test(k))) if (!HV[k] || !BH[vx[k].b]) ko(`Vue tournante : face ou bornes HD du régulateur « ${k} » absentes`);
         for (const [n, f] of Object.entries(BH)) { const p = path.join(__dirname, "..", f); if (!hd.includes(f) || !fs.existsSync(p)) { ko(`Vue tournante : bornes HD « ${f} » absentes ou effacées à chaque mise à jour`); continue; } const b = fs.readFileSync(p); if (!Object.values(vx).some((x) => x.b === n)) ko(`Vue tournante : bornes HD « ${f} » jamais montrées`); if (b.toString("latin1", 12, 16) !== "VP8 " || (b.readUInt16LE(26) & 16383) !== 2048 || (b.readUInt16LE(28) & 16383) !== 1024) ko(`Vue tournante : bornes HD « ${f} » : taille incorrecte`); }
         for (const [k, f] of Object.entries(HV)) {
