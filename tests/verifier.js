@@ -487,7 +487,7 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
     if (!X) ko("Vue tournante : table V3D_X introuvable");
     for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) {
         if (f.m && ![...CAT.hyb, ...CAT.bat].some((c) => new RegExp(f.m).test(c[0]))) ko(`Vue tournante : aucun modèle du catalogue ne correspond à « ${f.m} » (${k})`);
-        if (Object.keys(f).some((s) => !/^[bRLktpmdgonhzc]$/.test(s))) ko(`Vue tournante : face inconnue pour « ${k} »`);
+        if (Object.keys(f).some((s) => !/^[bRLktpmdgonhzcs]$/.test(s))) ko(`Vue tournante : face inconnue pour « ${k} »`);
     }
     for (const [k, f] of Object.entries(X ? vm.runInNewContext("(" + X + ")") : {})) for (const p of Object.entries(f).filter(([s]) => /^[bRLkt]$/.test(s)).map(([, p]) => p)) if (!liste.has(p) || !fs.existsSync(path.join(__dirname, "..", p))) ko(`Vue tournante : vue « ${p} » (${k}) absente ou non gardée hors connexion`);
     // demande du propriétaire (30/12/2026) : de vraies photos du dessous pour les Deye, pas des dessins ; la légende suit le nombre de MPPT de la fiche
@@ -519,6 +519,10 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
         for (const [k, s] of [["f26_fla48", "Rk"], ["f26_fla48200", "LRk"], ["f26_fla48300", "Lk"], ["f26_fla48300tg2", "LRk"], ["f26_fla48tg2", "LRk"], ["f26_flb48230", "LRk"], ["f26_fls2", "LRk"], ["f26_fla48500tg2", "LRk"], ["f26_fla48314", "LRk"], ["f26_flb48230w", "LR"], ["f26_fla12100", "Lk"]]) for (const c of s) if (!vx[k] || !vx[k][c]) ko(`Vue tournante : vraie face ${c} de la batterie Felicity « ${k} » absente`);
         if (!html.includes("/^[bRLkt]$/.test(k)") || !html.includes("if (!m.photo.k) m.tex.k = v3dFlat(e)") || !html.includes('xd.k && !xd.b ? "k" : v3dOu(ph)')) ko("Vue tournante : le vrai dos des batteries n'est plus montré");
         for (const [k, n] of [["f26_fla48", "FLA48250 "], ["f26_fla48tg2", "FLA48500TG2 "]]) if (vx[k] && new RegExp(vx[k].m || "").test("Felicity " + n)) ko(`Vue tournante : photos d'un autre modèle montrées pour « ${n}»`);
+        /* Risen Barq : valeurs des fiches officielles, façade HD, vrai côté gauche, jamais mis en parallèle ; bornes jamais empruntées à une autre marque */
+        for (const [n, v] of [["STH6EA", "12400,6500,500,60,450,1,27,120"], ["STH8EA", "16000,10400,500,60,450,2,18,140"], ["STH10EA", "20000,13000,500,60,450,2,18,150"], ["STH12EA", "24000,15600,500,60,450,2,18,160"]]) { const h = CAT.hyb.find((c) => c[0] === "Risen " + n); if (!h || h.slice(5, 13).join() !== v) ko(`Risen ${n} : valeurs différentes de la fiche officielle`); }
+        for (const k of ["ri_6", "ri_12"]) if (!HV[k] || !(vx[k] || {}).L || !vx[k].s) ko(`Vue tournante : vraies photos Risen « ${k} » absentes`);
+        if (!html.includes("R.PARMAX = /^(Techfine GA|Risen STH)\\d/")) ko("Risen : la fiche interdit la mise en parallèle");
         /* Felicity 16 kW : fiche officielle IVGM16KLP1G1, anciens projets repris, vraies bornes et vrais côtés */
         const f16 = CAT.hyb.find((c) => c[0] === "Felicity IVGM16KLP1G1");
         if (!f16 || f16.slice(5, 13).join() !== "25600,20800,500,150,425,3,26,290") ko("Felicity IVGM16KLP1G1 : valeurs différentes de la fiche officielle");
