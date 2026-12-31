@@ -517,7 +517,7 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
         for (const [k, s] of [["lx_gen3", "LR"], ["lx_genpro", "R"], ["lx_sna2", "L"], ["lx_snapro", "L"], ["lx_trip2", "L"]]) for (const c of s) if (!vx[k] || !vx[k][c]) ko(`Vue tournante : vrai côté ${c} Luxpower « ${k} » absent`);
         /* bornes au dos : vraies photos, chargées, jamais remplacées par une couleur unie, jamais montrées pour un modèle non photographié */
         for (const [k, s] of [["f26_fla48", "Rk"], ["f26_fla48200", "LRk"], ["f26_fla48300", "Lk"], ["f26_fla48300tg2", "LRk"], ["f26_fla48tg2", "LRk"], ["f26_flb48230", "LRk"], ["f26_fls2", "LRk"], ["f26_fla48500tg2", "LRk"], ["f26_fla48314", "LRk"], ["f26_flb48230w", "LR"], ["f26_fla12100", "Lk"]]) for (const c of s) if (!vx[k] || !vx[k][c]) ko(`Vue tournante : vraie face ${c} de la batterie Felicity « ${k} » absente`);
-        if (!html.includes("/^[bRLkt]$/.test(k)") || !html.includes("if (!m.photo.k) m.tex.k = v3dFlat(e)") || !html.includes('.k ? "k" : v3dOu(ph)')) ko("Vue tournante : le vrai dos des batteries n'est plus montré");
+        if (!html.includes("/^[bRLkt]$/.test(k)") || !html.includes("if (!m.photo.k) m.tex.k = v3dFlat(e)") || !html.includes('xd.k && !xd.b ? "k" : v3dOu(ph)')) ko("Vue tournante : le vrai dos des batteries n'est plus montré");
         for (const [k, n] of [["f26_fla48", "FLA48250 "], ["f26_fla48tg2", "FLA48500TG2 "]]) if (vx[k] && new RegExp(vx[k].m || "").test("Felicity " + n)) ko(`Vue tournante : photos d'un autre modèle montrées pour « ${n}»`);
         /* Felicity 16 kW : fiche officielle IVGM16KLP1G1, anciens projets repris, vraies bornes et vrais côtés */
         const f16 = CAT.hyb.find((c) => c[0] === "Felicity IVGM16KLP1G1");
@@ -527,6 +527,8 @@ if (!html.includes("data-impx")) ko("L'importation des anciennes études Excel a
         /* chaque batterie Felicity montre sa propre photo, jamais celle d'une autre puissance */
         for (const x of ['/Felicity FLA48500TG2/i, "f26_fla48500tg2"', '/Felicity FLB48230/i, "f26_flb48230w"', '/Felicity FLA12100 /i, "f26_fla12100"']) if (!html.includes(x)) ko(`Photo propre absente : ${x}`);
         if (!/const V3_OU = \{ t: [^,]*f26_fla12100/.test(html)) ko("Vue tournante : les bornes du dessus de la FLA12100 ne sont plus montrées");
+        /* Deye 8K-SG01LP1 : vraies images ; le bouton « Bornes » reste dessous même quand le dos est connu */
+        { const x = vx.deye_lp1_sg01 || {}; if (!x.b || !x.L || !x.k || x.n) ko("Vue tournante : vraies vues absentes pour le Deye SUN-8K-SG01LP1"); if ((vx.deye_lp1_sg02 || {}).b === x.b) ko("Vue tournante : le Deye 10K-SG02LP1 montre les bornes du 8K-SG01LP1"); }
         /* bornes sur le dessus : vraie face, bon bouton, et pièces du dessus effacées quand on la regarde */
         for (const k of ["dq_f5", "dq_f5p", "dq_f12", "dq_f16"]) { if (!vx[k] || !vx[k].t) ko(`Vue tournante : vraies bornes du dessus absentes pour « ${k} »`); if (!new RegExp(`const V3_OU = \\{ t: [^,]*[(|]${k}[|)]`).test(html)) ko(`Vue tournante : bouton « Bornes (dessus) » absent pour « ${k} »`); }
         for (const [k, f] of Object.entries(vx)) if (f.t && !(Array.isArray(f.p) && f.p.length > 1 && f.p.every((p) => p.length === 5 && p[0] < p[2] && p[1] < p[3] && p.every((v) => v >= 0 && v <= 1)))) ko(`Vue tournante : relief des bornes du dessus faux pour « ${k} »`);
